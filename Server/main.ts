@@ -39,15 +39,9 @@ function broadcast() {
     show.stop(now);
     expired.close(4000, "studio timeout");
   }
-  show.settle(now);
   const connected = new Set([...peers.values()].filter(p => p.role === "audience").map(p => p.id)).size;
-  for (const [ws, peer] of peers) {
-    const vote = show.votes.get(peer.id) ?? null;
-    send(ws, { type: "state", code, phase: show.phase, round: show.round,
-      remaining: Math.max(0, Math.ceil((show.closesAt - now) / 1000)),
-      light: show.phase === "open" && vote ? vote : show.light,
-      selected: vote, winner: show.winner, connected, online: studio !== null,
-      counts: show.phase === "open" && peer.role !== "studio" ? { solo: 0, chorus: 0 } : show.counts });
+  for (const ws of peers.keys()) {
+    send(ws, { type: "state", code, light: show.light, connected, online: studio !== null });
   }
 }
 sockets.on("connection", ws => {
@@ -77,20 +71,14 @@ sockets.on("connection", ws => {
       clearTimeout(authTimer); broadcast(); return;
     }
     if (ws === studio && msg.type === "ping") { studioSeen = now; return; }
-    if (peer.role === "audience" && msg.type === "vote" && ["solo", "chorus"].includes(msg.choice)) {
-      show.vote(peer.id, msg.round, msg.choice, now); broadcast(); return;
-    }
     if (ws !== studio) return;
     let accepted = true;
-    show.settle(now);
     switch (msg.type) {
       case "stop": show.stop(now); break;
-      case "open": accepted = show.open(now); break;
-      case "result": accepted = !!show.winner && show.cue(show.winner, now); break;
-      case "cue": accepted = ["solo", "chorus"].includes(msg.choice) && show.cue(msg.choice, now); break;
+      case "cue": accepted = ["purple", "mint"].includes(msg.color) && show.cue(msg.color, now); break;
       default: return;
     }
-    if (!accepted) send(ws, { type: "notice", message: "受付中または色の切替直後です。少し待ってください。" });
+    if (!accepted) send(ws, { type: "notice", message: "色の切替直後です。少し待ってください。" });
     broadcast();
   });
 });

@@ -24,7 +24,7 @@ struct ConnectView: View {
                 Divider()
                 Image(systemName: session.isStudio ? "slider.horizontal.3" : "waveform")
                     .font(.system(size: 50, weight: .light)).foregroundStyle(lilac).padding(.top, 24)
-                Text(session.isStudio ? "客席に、合図を。" : "この曲のラストは、\n客席が決める。")
+                Text(session.isStudio ? "客席に、合図を。" : "光の演出に参加")
                     .font(.largeTitle.bold()).padding(.bottom, 15)
                 Text("サーバーURL").font(.caption)
                 TextField("http://192.168.1.2:8787", text: $session.address).keyboardType(.URL)

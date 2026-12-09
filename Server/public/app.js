@@ -1,6 +1,5 @@
 const el = id => document.getElementById(id);
-const names = { solo: "ギターソロ", chorus: "客席と合唱" };
-const colors = { solo: "#9d83eb", chorus: "#58b9a9" };
+const colors = { purple: "#9d83eb", mint: "#58b9a9" };
 let ws, retry, lease, active = false, state = null, muted = false, code = "";
 const id = sessionStorage.getItem("lightsync-id") || Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, "0")).join("");
 sessionStorage.setItem("lightsync-id", id);
@@ -13,15 +12,11 @@ function render() {
   lamp.style.opacity = light ? Number(el("level").value) / 100 : 1;
   document.body.classList.toggle("lit", Boolean(light));
   el("mute").textContent = muted ? "点灯への参加を再開" : "自分だけ消灯";
-  const voting = state?.online && state.phase === "open";
-  el("options").hidden = !voting || Boolean(state?.selected);
-  el("mode").textContent = voting ? "VOTE  /  " + state.remaining + " 秒" : "LIVE  /  " + code;
+  el("mode").textContent = "LIVE  /  " + code;
   let title = "接続しています", detail = "接続を確認するまで、画面は消灯します。";
   if (state && !state.online) { title = "主催者を待っています"; detail = "Studioの接続後に参加できます。"; }
   if (state?.online) {
-    if (voting) { title = state.selected ? names[state.selected] + "に投票しました" : "最後の8小節は？"; detail = state.selected ? "結果はMCがお知らせします。" : "好きな結末を一度選んでください。"; }
-    else if (state.winner) { title = names[state.winner] + "に決定"; detail = "ステージで曲の結末をお楽しみください。"; }
-    else { title = state.light === "off" ? "開演を待っています" : "演出に参加中"; detail = "いつでも自分だけ消灯できます。"; }
+    title = state.light === "off" ? "開演を待っています" : "演出に参加中"; detail = "いつでも自分だけ消灯できます。";
   }
   if (muted) detail = "自分の画面は消灯中です。";
   if (el("title").textContent !== title) el("title").textContent = title;
@@ -66,10 +61,6 @@ el("mute").onclick = () => {
   muted = !muted; sessionStorage.setItem("mute-" + code, muted ? "yes" : "no"); render();
 };
 el("level").oninput = render;
-document.querySelectorAll("[data-choice]").forEach(button => button.onclick = () => {
-  if (ws?.readyState === WebSocket.OPEN && state?.phase === "open" && !state.selected)
-    ws.send(JSON.stringify({ type: "vote", round: state.round, choice: button.dataset.choice }));
-});
 document.addEventListener("visibilitychange", () => { if (document.hidden) disconnect(); else connect(); });
 window.addEventListener("pagehide", disconnect);
 window.addEventListener("pageshow", event => { if (event.persisted) connect(); });

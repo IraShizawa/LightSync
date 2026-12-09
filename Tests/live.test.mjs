@@ -40,7 +40,7 @@ async function join(t, server, role, id) {
   return { ws, send, wait };
 }
 
-test("real clients join, light two screens, vote once after reconnect and black out on Studio loss", async t => {
+test("real clients join, light two screens, restore light after reconnect and black out on Studio loss", async t => {
   const server = await serverFor(t);
   assert.equal((await fetch(server.address)).status, 200);
   const studio = await join(t, server, "studio", "operator-01");
@@ -48,26 +48,21 @@ test("real clients join, light two screens, vote once after reconnect and black 
   t.after(() => clearInterval(beat));
   const a = await join(t, server, "audience", "guest-one");
   const b = await join(t, server, "audience", "guest-two");
-  a.send({type:"cue", choice:"chorus"});
+  a.send({type:"cue", color:"mint"});
   assert.equal((await b.wait(s => s.connected === 2)).light, "off");
-  const lit = [a, b].map(client => client.wait(s => s.light === "solo"));
-  studio.send({ type: "cue", choice: "solo" });
+  const lit = [a, b].map(client => client.wait(s => s.light === "purple"));
+  studio.send({ type: "cue", color: "purple" });
   await Promise.all(lit);
   const stopped = a.wait(s => s.light === "off");
   studio.send({ type: "stop" });
   await stopped;
   await new Promise(resolve => setTimeout(resolve, 1250));
-  const opened = a.wait(s => s.phase === "open");
-  studio.send({ type: "open" });
-  const { round } = await opened;
-  a.send({ type: "vote", round, choice: "chorus" });
-  await studio.wait(s => s.counts.chorus === 1);
+  studio.send({ type: "cue", color: "mint" });
+  await b.wait(s => s.light === "mint");
   a.ws.close(); await once(a.ws, "close");
   const same = await join(t, server, "audience", "guest-one");
-  same.send({ type: "vote", round, choice: "solo" });
-  const duplicate = await studio.wait(s => s.connected === 2);
-  assert.deepEqual(duplicate.counts, { solo: 0, chorus: 1 });
-  const dark = same.wait(s => !s.online && s.phase === "idle" && s.light === "off");
+  await same.wait(s => s.light === "mint");
+  const dark = same.wait(s => !s.online && s.light === "off");
   clearInterval(beat);
   await dark;
 });

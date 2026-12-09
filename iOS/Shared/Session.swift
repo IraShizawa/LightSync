@@ -1,18 +1,16 @@
 import SwiftUI
 
-enum Ending: String, Codable, CaseIterable, Identifiable {
-    case solo, chorus
+enum LightColor: String, Codable, CaseIterable, Identifiable {
+    case purple, mint
     var id: Self { self }
-    var title: String { self == .solo ? "ギターソロ" : "客席と合唱" }
-    var color: Color { self == .solo ? Color(red: 0.61, green: 0.51, blue: 0.92) : Color(red: 0.35, green: 0.73, blue: 0.66) }
+    var title: String { self == .purple ? "パープル" : "ミント" }
+    var color: Color { self == .purple ? Color(red: 0.61, green: 0.51, blue: 0.92) : Color(red: 0.35, green: 0.73, blue: 0.66) }
 }
 
 struct ShowState: Decodable {
-    let code, phase, light: String
-    let connected, round, remaining: Int
+    let code, light: String
+    let connected: Int
     let online: Bool
-    let selected, winner: Ending?
-    let counts: [String: Int]
 }
 
 @MainActor
@@ -74,11 +72,10 @@ final class Session: ObservableObject {
         else if !foreground { halt() }
     }
 
-    func action(_ type: String, choice: Ending? = nil) {
-        guard let socket, let state else { return }
+    func action(_ type: String, color: LightColor? = nil) {
+        guard let socket, state != nil else { return }
         var data: [String: Any] = ["type": type]
-        if let choice { data["choice"] = choice.rawValue }
-        if type == "vote" { data["round"] = state.round }
+        if let color { data["color"] = color.rawValue }
         Task {
             do { try await send(data, to: socket) }
             catch { if self.socket === socket { socket.cancel(with: .goingAway, reason: nil) } }
