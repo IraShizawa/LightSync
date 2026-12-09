@@ -15,7 +15,7 @@ struct ShowState: Decodable {
 
 @MainActor
 final class Session: ObservableObject {
-    @Published var address = UserDefaults.standard.string(forKey: "address") ?? "http://127.0.0.1:8787"
+    @Published var address = UserDefaults.standard.string(forKey: "address") ?? ""
     @Published var credential = ""
     @Published var message = ""
     @Published private(set) var joined = false
@@ -50,7 +50,7 @@ final class Session: ObservableObject {
         credential = credential.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: input), ["http","https"].contains(url.scheme ?? ""),
               url.host != nil, url.query == nil, url.fragment == nil, url.user == nil, url.password == nil,
-              ["","/"].contains(url.path) else { message = "サーバーURLを入力してください。"; return }
+              ["","/"].contains(url.path) else { message = "参加リンクではなく、Macに表示された「サーバーURL」を入力してください。"; return }
         guard isStudio ? !credential.isEmpty : credential.range(of: "^[0-9]{6}$", options: .regularExpression) != nil
         else { message = isStudio ? "Studioキーを入力してください。" : "6桁のイベントコードを入力してください。"; return }
         base = url
@@ -148,7 +148,8 @@ final class Session: ObservableObject {
                 guard socket === ws, !Task.isCancelled else { return }
                 pulse?.cancel(); state = nil; socket = nil
                 if [4003,4009].contains(ws.closeCode.rawValue) {
-                    message = ws.closeCode.rawValue == 4009 ? "別のStudioが操作中です。" : "キーまたはコードを確認してください。"
+                    if ws.closeCode.rawValue == 4009 { message = "別のStudioが操作中です。" }
+                    else { message = isStudio ? "Macに表示された最新のStudioキーを確認してください。" : "主催者から案内された最新の6桁のイベントコードを確認してください。" }
                     joined = false; loop = nil
                     return
                 }

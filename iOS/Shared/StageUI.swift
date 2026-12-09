@@ -24,14 +24,35 @@ struct ConnectView: View {
                 Divider()
                 Image(systemName: session.isStudio ? "slider.horizontal.3" : "waveform")
                     .font(.system(size: 50, weight: .light)).foregroundStyle(lilac).padding(.top, 24)
-                Text(session.isStudio ? "客席に、合図を。" : "光の演出に参加")
-                    .font(.largeTitle.bold()).padding(.bottom, 15)
-                Text("サーバーURL").font(.caption)
-                TextField("http://192.168.1.2:8787", text: $session.address).keyboardType(.URL)
-                Text(session.isStudio ? "Studioキー" : "イベントコード").font(.caption)
-                if session.isStudio { SecureField("Macに表示されたキー", text: $session.credential) }
-                else { TextField("6桁のコード", text: $session.credential).keyboardType(.numberPad) }
-                Button(session.isStudio ? "Studioを開く" : "参加する") { session.join() }
+                Text(session.isStudio ? "主催者用 Studio" : "光の演出に参加")
+                    .font(.largeTitle.bold())
+                Text(session.isStudio
+                     ? "客席のスマホに色を送るアプリです。Macで `npm run lan` を実行し、起動時に表示される値を入力してください。"
+                     : "主催者から案内されたサーバーURLとイベントコードを入力してください。QRを読み取れば、アプリを使わずブラウザからも参加できます。")
+                    .font(.callout).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("サーバーURL").font(.subheadline.bold())
+                    TextField("http://192.168.1.2:8787", text: $session.address)
+                        .keyboardType(.URL).accessibilityLabel("サーバーURL")
+                    Text("Macと同じWi-Fiに接続し、「同じWi-Fiの端末用」のサーバーURLを入力します。参加リンクとは別です。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    if session.isStudio {
+                        Text("Studioキー（主催者専用）").font(.subheadline.bold())
+                        SecureField("Macに表示されたStudioキー", text: $session.credential)
+                            .accessibilityLabel("Studioキー（主催者専用）")
+                        Text("観客用の6桁のイベントコードはここには入れません。Studioキーは観客に共有しないでください。")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    } else {
+                        Text("イベントコード（観客用・6桁）").font(.subheadline.bold())
+                        TextField("6桁のコード", text: $session.credential)
+                            .keyboardType(.numberPad).accessibilityLabel("イベントコード（観客用・6桁）")
+                        Text("主催者の参加用QR画面に表示される6桁を入力します。Studioキーは不要です。")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                Button(session.isStudio ? "主催者として接続" : "参加する") { session.join() }
                     .buttonStyle(.borderedProminent).controlSize(.large)
                 if !session.message.isEmpty { Text(session.message).font(.callout).foregroundStyle(.secondary) }
             }.padding(24)

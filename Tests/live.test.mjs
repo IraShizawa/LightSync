@@ -12,11 +12,27 @@ async function serverFor(t) {
   let log = "";
   for await (const chunk of child.stdout) {
     log += chunk;
-    const address = log.match(/Audience: (http:\/\/127\.0\.0\.1:\d+)/);
-    if (address) return { address: address[1], key: log.match(/Studio key: (\S+)/)[1], code: log.match(/Event code: (\d+)/)[1] };
+    const address = log.match(/サーバーURL: (http:\/\/127\.0\.0\.1:\d+)（Mac内だけのテスト用）/);
+    const key = log.match(/Studioキー（主催者専用）: (\S+)/);
+    const code = log.match(/イベントコード（観客用・6桁）: (\d{6})\b/);
+    const invite = log.match(/参加リンク: (http:\/\/127\.0\.0\.1:\d+\/\?code=\d{6})/);
+    if (address && key && code && invite) {
+      return { address: address[1], key: key[1], code: code[1], invite: invite[1] };
+    }
   }
   throw new Error("Test server did not start");
 }
+
+test("the startup guide provides distinct operator and guest credentials and a working guest link", async t => {
+  const server = await serverFor(t);
+  const invite = new URL(server.invite);
+  assert.equal(invite.origin, server.address);
+  assert.deepEqual([...invite.searchParams], [["code", server.code]]);
+  assert.notEqual(server.key, server.code);
+  const response = await fetch(invite);
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /イベントコード（観客用・6桁）/);
+});
 
 async function join(t, server, role, id) {
   const ws = new WebSocket(server.address.replace("http:", "ws:") + "/live");

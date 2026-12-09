@@ -90,6 +90,20 @@ server.listen(Number(process.env.PORT || 8787), lan ? "0.0.0.0" : "127.0.0.1", (
   if (lan) for (const networks of Object.values(networkInterfaces())) {
     for (const address of networks ?? []) if (address.family === "IPv4" && !address.internal) hosts.push(address.address);
   }
-  console.log("Studio key:", key, "\nEvent code:", code);
-  for (const host of hosts) console.log("Audience:", "http://" + host + ":" + port + "/?code=" + code);
+  const localURL = `http://127.0.0.1:${port}`;
+  const deviceURLs = hosts.slice(1).map(host => `http://${host}:${port}`);
+  console.log("\nLightSync | 接続ガイド");
+  console.log("\n1. 主催者（色を送る）: Xcodeで LightSyncStudio を起動");
+  if (!lan) console.log("   別のスマホを接続するには、npm run lan で起動し直してください。");
+  else if (deviceURLs.length === 0) console.log("   LANのIPv4アドレスが見つかりません。MacのWi-Fi接続を確認してください。");
+  for (const url of deviceURLs) console.log(`   サーバーURL: ${url}（同じWi-Fiの端末用）`);
+  console.log(`   サーバーURL: ${localURL}（Mac内だけのテスト用）`);
+  console.log(`   Studioキー（主催者専用）: ${key}`);
+  console.log("   サーバーURLとStudioキーを入力して「主催者として接続」。キーは観客に共有しないでください。");
+  console.log("\n2. 観客（色を受け取る）: Studioの「参加用QR」または参加リンクを開く");
+  for (const url of deviceURLs) console.log(`   参加リンク: ${url}/?code=${code}（同じWi-Fiの端末用）`);
+  console.log(`   参加リンク: ${localURL}/?code=${code}（Mac内だけのテスト用）`);
+  console.log(`   イベントコード（観客用・6桁）: ${code}`);
+  console.log("   ブラウザは参加リンクを開くとコードが入力済み。「参加する」を押してください。");
+  console.log("   観客用iOSアプリには、上のサーバーURLと6桁のイベントコードを入力します。\n");
 });

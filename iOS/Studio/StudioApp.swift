@@ -22,6 +22,10 @@ struct Desk: View {
                     Spacer()
                     Button("参加用QR") { invites = true }
                 }
+                if state.connected == 0 {
+                    Text("観客に「参加用QR」を読み取ってもらい、客席の台数が増えたら色を送ります。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 Divider()
                 Text("客席の色").font(.title.bold())
                 HStack {
@@ -40,16 +44,21 @@ struct Desk: View {
             }.buttonStyle(.borderedProminent).tint(.red).controlSize(.large).padding().background(night)
         }
         .sheet(isPresented: $invites) {
-            VStack(spacing: 22) {
-                Text("観客の参加用QR").font(.title2.bold())
-                if let url = session.invite {
-                    if let image = qrImage(url) { Image(uiImage: image).interpolation(.none).resizable().frame(width: 205, height: 205).padding(12).background(.white) }
-                    Text(state.code).font(.title.monospacedDigit())
-                    Text(url.absoluteString).font(.footnote).textSelection(.enabled)
-                    ShareLink(item: url) { Label("参加リンクを共有", systemImage: "square.and.arrow.up") }
-                }
-                Button("閉じる") { invites = false }
-            }.padding().presentationDetents([.medium, .large])
+            ScrollView {
+                VStack(spacing: 16) {
+                    Text("観客の参加用QR").font(.title2.bold())
+                    if let url = session.invite {
+                        if let image = qrImage(url) { Image(uiImage: image).interpolation(.none).resizable().frame(width: 205, height: 205).padding(12).background(.white) }
+                        Text("イベントコード（観客用・6桁）").font(.caption)
+                        Text(state.code).font(.title.monospacedDigit())
+                        Text("ブラウザはQRか下の参加リンクから。観客用iOSアプリには、接続時のサーバーURLとこの6桁を案内してください。")
+                            .font(.footnote).foregroundStyle(.secondary)
+                        Text(url.absoluteString).font(.footnote).textSelection(.enabled)
+                        ShareLink(item: url) { Label("参加リンクを共有", systemImage: "square.and.arrow.up") }
+                    }
+                    Button("閉じる") { invites = false }
+                }.frame(maxWidth: .infinity).padding()
+            }.presentationDetents([.large])
         }
     }
 

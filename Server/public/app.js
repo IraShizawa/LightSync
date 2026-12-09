@@ -14,7 +14,7 @@ function render() {
   el("mute").textContent = muted ? "点灯への参加を再開" : "自分だけ消灯";
   el("mode").textContent = "LIVE  /  " + code;
   let title = "接続しています", detail = "接続を確認するまで、画面は消灯します。";
-  if (state && !state.online) { title = "主催者を待っています"; detail = "Studioの接続後に参加できます。"; }
+  if (state && !state.online) { title = "主催者を待っています"; detail = "主催者が接続すると、色を受け取れるようになります。"; }
   if (state?.online) {
     title = state.light === "off" ? "開演を待っています" : "演出に参加中"; detail = "いつでも自分だけ消灯できます。";
   }
