@@ -88,6 +88,9 @@ test("Studio route, LAN QR, elapsed cue snapshots, permissions and latched black
   const page = await fetch(server.address + "/studio.html");
   assert.equal(page.status, 200);
   assert.match(await page.text(), /選択中の曲を客席に再生/);
+  const clockScript = await fetch(server.address + "/show-clock.js");
+  assert.equal(clockScript.status, 200);
+  assert.match(await clockScript.text(), /export class ShowClock/);
   const config = await fetch(server.address + "/local-config");
   assert.deepEqual((await config.json()).origins, [server.address]);
   const qr = await fetch(server.address + "/invite.svg?" + new URLSearchParams({base:server.address, group:"B"}));

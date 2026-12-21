@@ -1,8 +1,9 @@
 import { lightAt } from "./live-engine.js";
+import { ShowClock } from "./show-clock.js";
 const el = id => document.getElementById(id);
 const colors = { purple: "#9d83eb", mint: "#58b9a9" };
 let ws, retry, lease, clockTimer, active = false, state = null, muted = false, code = "";
-let received = 0, skew = null, samples = [], raf = 0;
+let received = 0, clock = new ShowClock(), raf = 0;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const now = () => Math.round(performance.now());
 const room = new URLSearchParams(location.search);
@@ -12,12 +13,12 @@ sessionStorage.setItem("lightsync-id", id);
 el("code").value = new URLSearchParams(location.search).get("code") || "";
 function renderLamp() {
   const lamp = el("lamp");
-  const eligible = !muted && state?.online && !document.hidden && now() - received < 1100;
+  const eligible = !muted && state?.online && state.mode !== "blackout" && !document.hidden && now() - received < 1100;
   const scheduled = eligible && ["auto", "manual"].includes(state.mode) && state.frames?.length;
   let light = eligible && colors[state.light];
   if (scheduled) {
-    const at = now() + (skew ?? (state.serverAt - received));
-    const frame = state.frames.find(cue => at >= cue.at && at < cue.at + cue.durationMs);
+    const at = clock.estimate(now(), state.serverAt, received);
+    const frame = at !== null && state.frames.find(cue => at >= cue.at && at < cue.at + cue.durationMs);
     const rgb = frame && lightAt(frame, at - frame.at, state.group, reduced.matches);
     light = rgb?.some(Boolean) ? `rgb(${rgb.join(",")})` : null;
   }
@@ -43,13 +44,14 @@ function render() {
   if (state?.online) {
     title = state.light === "off" && state.mode !== "auto" && !state.frames?.length ? "開演を待っています" : "演出に参加中"; detail = "いつでも自分だけ消灯できます。";
   }
+  if (state?.mode === "blackout") { title = "演出は停止中です"; detail = "画面は消灯したままです。"; }
   if (muted) detail = "自分の画面は消灯中です。";
   if (el("title").textContent !== title) el("title").textContent = title;
   if (el("detail").textContent !== detail) el("detail").textContent = detail;
 }
 function dark() {
   clearTimeout(lease); clearInterval(clockTimer); cancelAnimationFrame(raf); raf = 0;
-  state = null; skew = null; samples = []; render();
+  state = null; clock = new ShowClock(); render();
 }
 function disconnect() {
   clearTimeout(retry);
@@ -75,13 +77,8 @@ function connect() {
     if (socket !== ws || !active || document.hidden) return;
     let next;
     try { next = JSON.parse(event.data); } catch { return; }
-    if (next.type === "clock" && Number.isFinite(next.serverAt)) {
-      const end = now(), rtt = end - next.sentAt;
-      if (rtt >= 0 && rtt < 2000) {
-        samples.push({ rtt, offset: next.serverAt - (next.sentAt + end) / 2 });
-        samples = samples.slice(-10);
-        skew = samples.reduce((a, b) => a.rtt <= b.rtt ? a : b).offset;
-      }
+    if (next.type === "clock") {
+      clock.addSample(next.sentAt, now(), next.serverAt);
       return;
     }
     if (next.type !== "state") return;
