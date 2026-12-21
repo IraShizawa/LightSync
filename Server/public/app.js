@@ -1,28 +1,56 @@
+import { lightAt } from "./live-engine.js";
 const el = id => document.getElementById(id);
 const colors = { purple: "#9d83eb", mint: "#58b9a9" };
-let ws, retry, lease, active = false, state = null, muted = false, code = "";
+let ws, retry, lease, clockTimer, active = false, state = null, muted = false, code = "";
+let received = 0, skew = null, samples = [], raf = 0;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const now = () => Math.round(performance.now());
+const room = new URLSearchParams(location.search);
+if (["A", "B", "C"].includes(room.get("group"))) el("group").value = room.get("group");
 const id = sessionStorage.getItem("lightsync-id") || Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, "0")).join("");
 sessionStorage.setItem("lightsync-id", id);
 el("code").value = new URLSearchParams(location.search).get("code") || "";
-function render() {
-  const light = !muted && state?.online && !document.hidden && colors[state.light];
+function renderLamp() {
   const lamp = el("lamp");
-  lamp.classList.toggle("dark", !light);
-  lamp.style.backgroundColor = light || "#0b0c16";
-  lamp.style.opacity = light ? Number(el("level").value) / 100 : 1;
-  document.body.classList.toggle("lit", Boolean(light));
+  const eligible = !muted && state?.online && !document.hidden && now() - received < 1100;
+  const scheduled = eligible && ["auto", "manual"].includes(state.mode) && state.frames?.length;
+  let light = eligible && colors[state.light];
+  if (scheduled) {
+    const at = now() + (skew ?? (state.serverAt - received));
+    const frame = state.frames.find(cue => at >= cue.at && at < cue.at + cue.durationMs);
+    const rgb = frame && lightAt(frame, at - frame.at, state.group, reduced.matches);
+    light = rgb?.some(Boolean) ? `rgb(${rgb.join(",")})` : null;
+  }
+  const level = Number(el("level").value) / 100;
+  lamp.classList.toggle("scheduled", Boolean(scheduled));
+  lamp.classList.toggle("dark", !light || !level);
+  lamp.style.backgroundColor = light && level ? light : "#0b0c16";
+  lamp.style.opacity = light && level ? level : 1;
+  document.body.classList.toggle("lit", Boolean(light && level));
+}
+function tick() {
+  raf = 0;
+  renderLamp();
+  if (active && !document.hidden && state?.frames?.length) raf = requestAnimationFrame(tick);
+}
+function render() {
+  renderLamp();
+  if (!raf && state?.frames?.length && !document.hidden) raf = requestAnimationFrame(tick);
   el("mute").textContent = muted ? "点灯への参加を再開" : "自分だけ消灯";
   el("mode").textContent = "LIVE  /  " + code;
   let title = "接続しています", detail = "接続を確認するまで、画面は消灯します。";
   if (state && !state.online) { title = "主催者を待っています"; detail = "主催者が接続すると、色を受け取れるようになります。"; }
   if (state?.online) {
-    title = state.light === "off" ? "開演を待っています" : "演出に参加中"; detail = "いつでも自分だけ消灯できます。";
+    title = state.light === "off" && state.mode !== "auto" && !state.frames?.length ? "開演を待っています" : "演出に参加中"; detail = "いつでも自分だけ消灯できます。";
   }
   if (muted) detail = "自分の画面は消灯中です。";
   if (el("title").textContent !== title) el("title").textContent = title;
   if (el("detail").textContent !== detail) el("detail").textContent = detail;
 }
-function dark() { clearTimeout(lease); state = null; render(); }
+function dark() {
+  clearTimeout(lease); clearInterval(clockTimer); cancelAnimationFrame(raf); raf = 0;
+  state = null; skew = null; samples = []; render();
+}
 function disconnect() {
   clearTimeout(retry);
   if (ws) { const old = ws; ws = null; old.close(); }
@@ -36,13 +64,29 @@ function connect() {
   disconnect();
   const socket = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/live");
   ws = socket;
-  socket.onopen = () => { if (socket === ws) socket.send(JSON.stringify({ type: "join", role: "audience", code, id })); };
+  const ping = () => { if (socket === ws && socket.readyState === 1) socket.send(JSON.stringify({ type: "clock", sentAt: now() })); };
+  socket.onopen = () => {
+    if (socket !== ws) return;
+    socket.send(JSON.stringify({ type: "join", role: "audience", code, id, group: el("group").value }));
+    ping();
+    clockTimer = setInterval(ping, 800);
+  };
   socket.onmessage = event => {
     if (socket !== ws || !active || document.hidden) return;
-    const next = JSON.parse(event.data);
+    let next;
+    try { next = JSON.parse(event.data); } catch { return; }
+    if (next.type === "clock" && Number.isFinite(next.serverAt)) {
+      const end = now(), rtt = end - next.sentAt;
+      if (rtt >= 0 && rtt < 2000) {
+        samples.push({ rtt, offset: next.serverAt - (next.sentAt + end) / 2 });
+        samples = samples.slice(-10);
+        skew = samples.reduce((a, b) => a.rtt <= b.rtt ? a : b).offset;
+      }
+      return;
+    }
     if (next.type !== "state") return;
-    state = next; render(); clearTimeout(lease);
-    lease = setTimeout(connect, 1250);
+    received = now(); state = next; render(); clearTimeout(lease);
+    lease = setTimeout(connect, 1100);
   };
   socket.onclose = event => {
     if (socket !== ws) return;
@@ -54,7 +98,7 @@ function connect() {
 el("join").onsubmit = event => {
   event.preventDefault(); code = el("code").value.trim(); active = true;
   muted = sessionStorage.getItem("mute-" + code) === "yes";
-  el("room").textContent = "EVENT  /  " + code; el("show").hidden = false; el("entry").hidden = true; connect();
+  el("room").textContent = "EVENT  /  " + code + " · " + el("group").value; el("show").hidden = false; el("entry").hidden = true; connect();
 };
 el("exit").onclick = () => leave("イベントから退出しました。");
 el("mute").onclick = () => {

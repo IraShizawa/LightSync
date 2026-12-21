@@ -3,11 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24.0.0" },
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "scripts": {
     "start": "node Server/main.ts",
     "lan": "node Server/main.ts --lan",
     "test": "node --test Tests/*.test.mjs"
   },
-  "dependencies": { "ws": "8.23.0" }
+  "dependencies": {
+    "qrcode": "1.5.4",
+    "ws": "8.23.0"
+  }
 }
