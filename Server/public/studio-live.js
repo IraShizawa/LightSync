@@ -1,4 +1,4 @@
-import { currentSelection } from "./studio.js";
+import { currentSelection, songPosition, selectRelativeSong } from "./studio.js";
 import { normalizeProgram } from "./live-engine.js";
 
 const $ = id => document.getElementById(id);
@@ -42,8 +42,20 @@ function render() {
   $("live-blackout").disabled = blackout;
   const current = currentSelection();
   const valid = normalizeProgram(current.song);
+  const { index, total } = songPosition();
+  $("live-previous").disabled = index <= 0;
+  $("live-next").disabled = index >= total - 1;
+  const active = state.playback;
+  $("live-playing").hidden = !active;
+  if (active) {
+    const offset = state.serverAt - active.startsAt;
+    const sec = Math.floor(Math.min(active.durationMs, Math.max(0, offset)) / 1000);
+    $("live-playing").textContent = offset < 0
+      ? `開始待ち：${active.name || "曲名未設定"}`
+      : `再生中：${active.name || "曲名未設定"} · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+  }
   $("live-play").disabled = blackout || !valid;
-  const hint = valid ? `選択中：${current.eventName} / ${current.song.name}` :
+  const hint = valid ? `選択中：${index + 1}/${total}曲目 · ${current.eventName} / ${current.song.name}` :
     "曲に重なる演出がなく、各演出が1.6秒以上になるように調整してください。";
   if ($("live-program").textContent !== hint) $("live-program").textContent = hint;
   showLink();
@@ -96,6 +108,8 @@ $("live-join").addEventListener("submit", event => {
   };
 });
 
+$("live-previous").onclick = () => selectRelativeSong(-1);
+$("live-next").onclick = () => selectRelativeSong(1);
 $("live-disconnect").onclick = () => disconnect("Studioを切断しました。");
 $("live-play").onclick = () => {
   const { song } = currentSelection();

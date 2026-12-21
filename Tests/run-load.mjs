@@ -122,6 +122,16 @@ try {
 
   let color = "purple";
   const exerciseStarted = performance.now();
+  let nextProgress = 60_000;
+  function recordProgress(sequence) {
+    const elapsed = performance.now() - exerciseStarted;
+    if (elapsed < nextProgress) return;
+    nextProgress += 60_000;
+    console.error(JSON.stringify({
+      kind: "checkpoint", status: "incomplete", elapsedMs: Math.round(elapsed), audienceCount,
+      testedCues: sequence + 1, worstArrivalSpreadMs: percentile(samples.map(s => s.arrivalSpreadMs), 1),
+    }));
+  }
   for (let sequence = 0; performance.now() - exerciseStarted < durationS * 1000; sequence++) {
     assert.ok(allConnected(), "every audience socket must still be online");
     const hex = color === "purple" ? "#9d83eb" : "#58b9a9";
@@ -147,6 +157,7 @@ try {
       await until(() => allConnected() && matches(audience[index].latest), "rejoin restores active color");
       durations.audienceRejoinMs = Number((performance.now() - reconnectStarted).toFixed(3));
     }
+    recordProgress(sequence);
     color = color === "purple" ? "mint" : "purple";
     await sleep(scheduled ? 1850 : 1300);
   }

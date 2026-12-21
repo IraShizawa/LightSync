@@ -36,7 +36,12 @@
       <p id="live-status" role="status">Macの起動表示にあるStudioキーで接続してください。</p>
       <div id="live-panel" hidden>
         <div class="actions"><strong id="live-state"></strong><span class="hint" id="live-latency"></span></div>
-        <p class="hint" id="live-program"></p>
+        <p id="live-playing" class="hint" hidden></p>
+        <div class="actions">
+          <button id="live-previous" type="button">前の曲を選ぶ</button>
+          <p id="live-program" aria-live="polite" class="hint"></p>
+          <button id="live-next" type="button">次の曲を選ぶ</button>
+        </div>
         <div class="actions">
           <button id="live-play" class="primary" type="button">選択中の曲を客席に再生</button>
           <button id="live-stop" type="button">通常停止</button>

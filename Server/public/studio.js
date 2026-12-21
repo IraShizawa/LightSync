@@ -30,6 +30,19 @@ const event = () => plan.events.find((item) => item.id === plan.activeEventId);
 const song = () => event().songs.find((item) => item.id === event().activeSongId);
 const cue = () => song().cues.find((item) => item.id === selectedCueId);
 export const currentSelection = () => ({ eventName: event().name, song: compileSong(song()) });
+export function songPosition() {
+  const { songs, activeSongId } = event();
+  return { index: songs.findIndex(item => item.id === activeSongId), total: songs.length };
+}
+export function selectRelativeSong(delta) {
+  const { songs } = event();
+  const { index } = songPosition();
+  if (delta !== -1 && delta !== 1) return;
+  const item = songs[index + delta];
+  if (!item) return;
+  event().activeSongId = item.id;
+  resetSelection(); report(); save(); render();
+}
 function emitSelection() {
   document.dispatchEvent(new CustomEvent('lightsync:selection', { detail: currentSelection() }));
 }

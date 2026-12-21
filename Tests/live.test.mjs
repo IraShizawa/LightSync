@@ -102,7 +102,7 @@ test("Studio route, LAN QR, elapsed cue snapshots, permissions and latched black
   const a = await join(t, server, "audience", "guest-audio-a", "A");
   const b = await join(t, server, "audience", "guest-audio-b", "B");
   const cue = (target, color) => ({ startMs: 0, durationMs: 4000, effect: "wave", color, secondary:"#111111", level:0.45, target });
-  const program = { version:1, durationMs:4000, cues:[cue("A", "#abcdef"), cue("B", "#ffeecd")] };
+  const program = { version:1, durationMs:4000, name:"検証用の曲", cues:[cue("A", "#abcdef"), cue("B", "#ffeecd")] };
   a.send({ type:"play", program });
   assert.equal((await a.wait(() => true)).mode, "idle");
   const clock = once(a.ws, "message");
@@ -111,8 +111,11 @@ test("Studio route, LAN QR, elapsed cue snapshots, permissions and latched black
   assert.equal(JSON.parse(reply).sentAt, 12);
 
   const stats = [a.wait(s => s.mode === "auto"), b.wait(s => s.mode === "auto")];
+  const running = studio.wait(s => s.mode === "auto");
   studio.send({ type:"play", program });
   const [sa, sb] = await Promise.all(stats);
+  assert.deepEqual((await running).playback, { name:"検証用の曲", startsAt:sa.frames[0].at, durationMs:4000 });
+  assert.equal("playback" in sa, false);
   assert.ok(sa.frames[0].at - sa.serverAt >= 700);
   assert.equal(sa.frames[0].at, sb.frames[0].at);
   assert.deepEqual(sa.frames.map(x => x.color), ["#abcdef"]);
@@ -124,8 +127,10 @@ test("Studio route, LAN QR, elapsed cue snapshots, permissions and latched black
   assert.ok(caughtUp.frames[0].at < caughtUp.serverAt);
   assert.equal(caughtUp.frames[0].at, sb.frames[0].at);
   const cut = b.wait(s => s.mode === "blackout");
+  const hostCut = studio.wait(s => s.mode === "blackout");
   studio.send({ type:"blackout" });
   assert.deepEqual((await cut).frames, []);
+  assert.equal((await hostCut).playback, null);
   await new Promise(resolve => setTimeout(resolve, 1650));
   studio.send({ type:"play", program });
   assert.deepEqual((await b.wait(() => true)).frames, []);

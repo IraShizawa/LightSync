@@ -8,6 +8,7 @@ export class Show {
   private lastChange = -Infinity;
   private program: ReturnType<typeof normalizeProgram> = null;
   private beganAt = 0;
+  private activeName = "";
   private manualFrame: Record<string, unknown> | null = null;
   private latched = false;
 
@@ -43,6 +44,8 @@ export class Show {
     this.stop(now);
     this.mode = "auto";
     this.program = program;
+    const name = (value as {name?: unknown}).name;
+    this.activeName = typeof name === "string" ? name.trim().slice(0, 80) : "";
     this.beganAt = now + START_AHEAD_MS;
     return true;
   }
@@ -51,6 +54,7 @@ export class Show {
     this.light = "off";
     this.lastChange = now;
     this.program = null;
+    this.activeName = "";
     this.manualFrame = null;
     this.mode = this.latched ? "blackout" : "idle";
   }
@@ -69,6 +73,11 @@ export class Show {
   settle(now: number) {
     if (this.program && now >= this.beganAt + this.program.durationMs) this.stop(now);
     if (this.manualFrame && now >= Number(this.manualFrame.at) + Number(this.manualFrame.durationMs)) this.stop(now);
+  }
+
+  playback() {
+    if (!this.program) return null;
+    return { name: this.activeName, startsAt: this.beganAt, durationMs: this.program.durationMs };
   }
 
   frames(group: string, now: number) {
