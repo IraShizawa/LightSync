@@ -16,6 +16,7 @@ function integer(name, fallback, min, max) {
 const audienceCount = integer("LIGHTSYNC_CLIENTS", 120, 100, 1000);
 const durationS = integer("LIGHTSYNC_DURATION_SECONDS", 15, 5, 7200);
 const timeoutMs = 6000;
+const scheduled = process.env.LIGHTSYNC_MODE === "scheduled";
 
 async function until(test, label) {
   const deadline = performance.now() + timeoutMs;
@@ -84,6 +85,7 @@ async function measure(audience, label, predicate, trigger) {
     label, clientCount: audience.length,
     commandToReceiptP50Ms: percentile(offsets, 0.5),
     commandToReceiptP95Ms: percentile(offsets, 0.95),
+    commandToReceiptP99Ms: percentile(offsets, 0.99),
     commandToReceiptMaxMs: percentile(offsets, 1),
     arrivalSpreadMs: Number((Math.max(...receives) - Math.min(...receives)).toFixed(3)),
   });
@@ -109,7 +111,7 @@ try {
 
   const audience = [];
   const joinStarted = performance.now();
-  const guest = i => connect(address, { role: "audience", id: `load-guest-${i}`, code: details.code });
+  const guest = i => connect(address, { role: "audience", id: `load-guest-${i}`, code: details.code, group: ["A","B","C"][i % 3] });
   for (let i = 0; i < audienceCount; i++) audience.push(guest(i));
   const allConnected = () => audience.every(peer => {
     if (peer.error) throw peer.error;
@@ -122,20 +124,31 @@ try {
   const exerciseStarted = performance.now();
   for (let sequence = 0; performance.now() - exerciseStarted < durationS * 1000; sequence++) {
     assert.ok(allConnected(), "every audience socket must still be online");
-    await measure(audience, `cue-${sequence + 1}-${color}`, state => state.online && state.light === color,
-      () => send({type: "cue", color}));
-    if (sequence === 0) {
-      const old = audience[0].ws;
+    const hex = color === "purple" ? "#9d83eb" : "#58b9a9";
+    const matches = state => state.online && (scheduled ? state.mode === "auto" && state.frames?.some(frame => frame.color === hex) : state.light === color);
+    const program = { version:1, durationMs:4000, cues: [
+      { startMs:0, durationMs:4000, effect: sequence % 2 ? "gradient" : "wave", level:.5, color:hex, secondary:"#2d2850", target:"all" }
+    ] };
+    await measure(audience, `cue-${sequence + 1}-${color}`, matches,
+      () => send(scheduled ? { type:"play", program } : { type:"cue", color }));
+    if (scheduled) {
+      const frames = audience.map(peer => peer.latest.frames[0]);
+      assert.equal(new Set(frames.map(frame => frame.at)).size, 1, "all recipients must have the same scheduled epoch");
+      assert.ok(frames.every(frame => frame.at >= Date.now() - 1000), "scheduled epoch cannot be stale");
+    }
+    if (sequence === 0 || (scheduled && sequence % 60 === 0)) {
+      const index = sequence % audienceCount;
+      const old = audience[index].ws;
       old.close();
       await until(() => old.readyState === WebSocket.CLOSED, "audience socket closed");
       await until(() => studio.latest?.connected === audienceCount - 1, "audience departure counted");
       const reconnectStarted = performance.now();
-      audience[0] = guest(0);
-      await until(() => allConnected() && audience[0].latest?.light === color, "rejoin restores active color");
+      audience[index] = guest(index);
+      await until(() => allConnected() && matches(audience[index].latest), "rejoin restores active color");
       durations.audienceRejoinMs = Number((performance.now() - reconnectStarted).toFixed(3));
     }
     color = color === "purple" ? "mint" : "purple";
-    await sleep(1300);  // Allow the current server's 1200 ms safety interval.
+    await sleep(scheduled ? 1850 : 1300);
   }
   durations.cueExerciseMs = Number((performance.now() - exerciseStarted).toFixed(3));
   await measure(audience, "manual-blackout", state => state.online && state.light === "off", () => send({type: "stop"}));
@@ -146,7 +159,7 @@ try {
     () => clearInterval(beat));
 
   console.log(JSON.stringify({
-    scenario: "local-loopback-websocket-simulation",
+    scenario: "local-loopback-websocket-simulation", mode: scheduled ? "scheduled" : "legacy",
     runtime: { node: process.version, platform: platform(), arch: arch() },
     audienceCount, studioCount: 1, requestedExerciseSeconds: durationS, durations, samples,
     summary: {

@@ -59,7 +59,7 @@ struct AudienceScreen: View {
                     Text(status).font(.title.bold())
                 }
                 .padding().background(.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 12))
-                HStack { Text("光の明るさ").font(.caption); Slider(value: $level, in: 0.1...1).accessibilityLabel("光の明るさ") }
+                HStack { Text("光の明るさ").font(.caption); Slider(value: $level, in: 0...1).accessibilityLabel("光の明るさ") }
                 Button { session.muted.toggle() } label: {
                     Text(session.muted ? "点灯への参加を再開" : "自分だけ消灯").frame(maxWidth: .infinity)
                 }.buttonStyle(.borderedProminent).controlSize(.large)

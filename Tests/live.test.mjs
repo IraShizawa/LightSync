@@ -34,7 +34,7 @@ test("the startup guide provides distinct operator and guest credentials and a w
   assert.match(await response.text(), /イベントコード（観客用・6桁）/);
 });
 
-async function join(t, server, role, id) {
+async function join(t, server, role, id, group) {
   const ws = new WebSocket(server.address.replace("http:", "ws:") + "/live");
   t.after(() => ws.terminate());
   const send = data => ws.send(JSON.stringify(data));
@@ -51,7 +51,7 @@ async function join(t, server, role, id) {
   }
   await once(ws, "open");
   const joined = wait(() => true);
-  send({ type: "join", role, id, code: server.code, key: role === "studio" ? server.key : "" });
+  send({ type: "join", role, id, group, code: server.code, key: role === "studio" ? server.key : "" });
   await joined;
   return { ws, send, wait };
 }
@@ -81,4 +81,60 @@ test("real clients join, light two screens, restore light after reconnect and bl
   const dark = same.wait(s => !s.online && s.light === "off");
   clearInterval(beat);
   await dark;
+});
+
+test("Studio route, LAN QR, elapsed cue snapshots, permissions and latched blackout", async t => {
+  const server = await serverFor(t);
+  const page = await fetch(server.address + "/studio.html");
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /選択中の曲を客席に再生/);
+  const config = await fetch(server.address + "/local-config");
+  assert.deepEqual((await config.json()).origins, [server.address]);
+  const qr = await fetch(server.address + "/invite.svg?" + new URLSearchParams({base:server.address, group:"B"}));
+  assert.equal(qr.status, 200);
+  assert.match(qr.headers.get("content-type"), /svg/);
+  assert.match(await qr.text(), /<svg/);
+  assert.equal((await fetch(server.address + "/invite.svg?base=https://example.org")).status, 400);
+
+  const studio = await join(t, server, "studio", "operator-auto");
+  const beat = setInterval(() => { if (studio.ws.readyState === 1) studio.send({type:"ping"}); }, 250);
+  t.after(() => clearInterval(beat));
+  const a = await join(t, server, "audience", "guest-audio-a", "A");
+  const b = await join(t, server, "audience", "guest-audio-b", "B");
+  const cue = (target, color) => ({ startMs: 0, durationMs: 4000, effect: "wave", color, secondary:"#111111", level:0.45, target });
+  const program = { version:1, durationMs:4000, cues:[cue("A", "#abcdef"), cue("B", "#ffeecd")] };
+  a.send({ type:"play", program });
+  assert.equal((await a.wait(() => true)).mode, "idle");
+  const clock = once(a.ws, "message");
+  a.send({ type:"clock", sentAt:12 });
+  const [reply] = await clock;
+  assert.equal(JSON.parse(reply).sentAt, 12);
+
+  const stats = [a.wait(s => s.mode === "auto"), b.wait(s => s.mode === "auto")];
+  studio.send({ type:"play", program });
+  const [sa, sb] = await Promise.all(stats);
+  assert.ok(sa.frames[0].at - sa.serverAt >= 700);
+  assert.equal(sa.frames[0].at, sb.frames[0].at);
+  assert.deepEqual(sa.frames.map(x => x.color), ["#abcdef"]);
+  assert.deepEqual(sb.frames.map(x => x.color), ["#ffeecd"]);
+
+  await new Promise(resolve => setTimeout(resolve, 850));
+  const late = await join(t, server, "audience", "guest-late-b", "B");
+  const caughtUp = await late.wait(s => s.mode === "auto");
+  assert.ok(caughtUp.frames[0].at < caughtUp.serverAt);
+  assert.equal(caughtUp.frames[0].at, sb.frames[0].at);
+  const cut = b.wait(s => s.mode === "blackout");
+  studio.send({ type:"blackout" });
+  assert.deepEqual((await cut).frames, []);
+  await new Promise(resolve => setTimeout(resolve, 1650));
+  studio.send({ type:"play", program });
+  assert.deepEqual((await b.wait(() => true)).frames, []);
+  assert.equal((await b.wait(() => true)).mode, "blackout");
+
+  studio.ws.close();
+  await b.wait(s => !s.online && s.mode === "blackout");
+  const replacement = await join(t, server, "studio", "operator-new");
+  assert.equal((await b.wait(s => s.online)).mode, "blackout");
+  replacement.send({ type:"arm" });
+  assert.deepEqual((await b.wait(s => s.mode === "idle")).frames, []);
 });

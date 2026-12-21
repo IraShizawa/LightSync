@@ -1,3 +1,4 @@
+import { lightAt } from "./live-engine.js";
 export const groups = ['A', 'B', 'C'];
 export const effects = {
   solid: '単色', 'fade-in': 'フェードイン', 'fade-out': 'フェードアウト',
@@ -64,16 +65,8 @@ export const countCues = (plan) => plan.events.reduce((total, event) => total +
   event.songs.reduce((sum, song) => sum + song.cues.length, 0), 0);
 export const beatSeconds = (bpm) => 60 / bpm;
 export const endBeat = (song) => Math.max(0, ...song.cues.map((cue) => cue.beat + cue.length));
-const black = [0, 0, 0];
-const rgb = (hex) => [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16));
-const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const smooth = (v) => {
-  const x = Math.max(0, Math.min(1, v));
-  return x * x * (3 - 2 * x);
-};
 export const blackColor = () => 'rgb(0, 0, 0)';
-export function previewColor(song, beat, group) {
-  // Later starts win; when times tie a targeted cue takes priority over all.
+export function previewColor(song, beat, group, reducedMotion = false) {
   const cue = song.cues.reduce((active, candidate) => {
     if (!(candidate.beat <= beat && candidate.beat + candidate.length > beat &&
       (candidate.target === 'all' || candidate.target === group))) return active;
@@ -81,34 +74,11 @@ export function previewColor(song, beat, group) {
       (candidate.beat === active.beat && !(candidate.target === 'all' && active.target === group))) return candidate;
     return active;
   }, null);
-  if (!cue || cue.effect === 'blackout') return blackColor();
-  const elapsed = (beat - cue.beat) * beatSeconds(song.bpm);
-  const duration = cue.length * beatSeconds(song.bpm);
-  const progress = elapsed / duration;
-  const offset = Math.max(0, groups.indexOf(group)) / (groups.length - 1);
-  let color = rgb(cue.color);
-  let level = Math.min(cue.level, 0.55);
-  // This is a local, small, dim preview. Live renderers must independently enforce safety.
-  const edge = Math.min(0.3, duration / 2);
-  level *= Math.min(smooth(elapsed / edge), smooth((duration - elapsed) / edge));
-  switch (cue.effect) {
-    case 'fade-in': level *= smooth(progress); break;
-    case 'fade-out': level *= smooth(1 - progress); break;
-    case 'gradient': color = mix(color, rgb(cue.secondary), smooth(0.7 * progress + 0.3 * offset)); break;
-    case 'pulse': {
-      const period = Math.max(1.4, beatSeconds(song.bpm) * 4);
-      level *= 0.55 + 0.45 * (1 - Math.cos(2 * Math.PI * elapsed / period)) / 2;
-      break;
-    }
-    case 'wave': {
-      const delay = offset * 0.32;
-      const local = (progress - delay) / (1 - delay);
-      const envelope = local < 0 ? 0 : Math.sin(Math.PI * local) ** 2;
-      color = mix(color, rgb(cue.secondary), offset); level *= envelope;
-      break;
-    }
-  }
-  return `rgb(${mix(black, color, level).map(Math.round).join(', ')})`;
+  if (!cue) return blackColor();
+  const at = beat * beatSeconds(song.bpm) * 1000;
+  const startMs = Math.round(cue.beat * beatSeconds(song.bpm) * 1000);
+  const durationMs = Math.round((cue.beat + cue.length) * beatSeconds(song.bpm) * 1000) - startMs;
+  return `rgb(${lightAt({ ...cue, durationMs }, at - startMs, group, reducedMotion).join(', ')})`;
 }
 export function compileSong(input) {
   const song = readSong(input);

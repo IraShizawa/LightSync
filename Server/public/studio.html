@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <title>LightSync · Studio</title>
   <link rel="stylesheet" href="/studio.css">
-  <script type="module" src="/studio.js"></script>
+  <script type="module" src="/studio-live.js"></script>
 </head>
 <body>
   <a class="skip" href="#timeline">タイムラインに移動</a>
@@ -25,6 +25,39 @@
       <h1>光の演出をつくる</h1>
       <p>公演の曲順を決め、拍に合わせて光を配置します。</p>
     </div>
+    <section class="panel" aria-labelledby="live-title">
+      <div class="section-header"><h2 id="live-title">本番コントロール</h2><span class="chip">客席へ配信</span></div>
+      <p class="hint">初めてなら下の客席プレビューで試してください。本番コントロールは接続した観客に届きます。</p>
+      <form id="live-join" class="actions">
+        <label>Studioキー（主催者専用）<input id="studio-key" type="password" autocomplete="off" required></label>
+        <button id="live-connect">主催者として接続</button>
+        <button id="live-disconnect" type="button" disabled>切断</button>
+      </form>
+      <p id="live-status" role="status">Macの起動表示にあるStudioキーで接続してください。</p>
+      <div id="live-panel" hidden>
+        <div class="actions"><strong id="live-state"></strong><span class="hint" id="live-latency"></span></div>
+        <p class="hint" id="live-program"></p>
+        <div class="actions">
+          <button id="live-play" class="primary" type="button">選択中の曲を客席に再生</button>
+          <button id="live-stop" type="button">通常停止</button>
+          <button id="live-blackout" class="danger" type="button">緊急消灯</button>
+          <button id="live-arm" type="button" hidden>緊急消灯を解除</button>
+        </div>
+        <div class="actions manual-controls">
+          <label>手動の色<input id="manual-color" type="color" value="#9d83eb"></label>
+          <label>明るさ<input id="manual-level" type="range" min="0" max="100" value="55"></label>
+          <button id="live-manual" type="button">手動の色に切り替え</button>
+        </div>
+      </div>
+      <div id="invite-section" hidden>
+        <hr><h3>観客の参加リンク・QR</h3>
+        <div class="actions"><label>参加URLのネットワーク<select id="invite-base"></select></label>
+        <label>客席エリア<select id="invite-group"><option>A</option><option>B</option><option>C</option></select></label></div>
+        <p id="invite-note" class="hint"></p>
+        <p><a id="invite-link"></a></p>
+        <img id="invite-img" alt="選択した客席エリアへの参加QRコード" width="192" height="192">
+      </div>
+    </section>
     <p id="error" role="alert" hidden></p>
     <div class="workspace">
       <aside class="panel" aria-labelledby="event-title">
@@ -46,7 +79,7 @@
       <div class="middle">
         <section class="panel" aria-labelledby="timeline">
           <div class="section-header"><h2 id="timeline" tabindex="-1">タイムライン</h2><button class="primary" type="button" id="new-cue">＋ 演出を追加</button></div>
-          <p class="hint">開始 0 拍が曲の先頭です。重複する演出は、開始が後のものを表示します。同時に始まる場合はグループ指定が優先されます。</p>
+          <p class="hint">開始 0 拍が曲の先頭です。本番配信では、同じエリアに重なる演出と、1.6秒より短い演出を使えません。</p>
           <div class="timeline-wrap" aria-label="拍と対象別の演出" tabindex="0">
             <div id="track"></div>
           </div>

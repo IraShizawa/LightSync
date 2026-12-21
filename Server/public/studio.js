@@ -171,7 +171,7 @@ function updatePreview() {
   $('seek').value = beat;
   $('play').textContent = playing ? '一時停止' : '再生';
   for (const group of groups) {
-    const paint = energized ? previewColor(currentSong, beat, group) : blackColor();
+    const paint = energized ? previewColor(currentSong, beat, group, globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false) : blackColor();
     $('preview-' + group).style.backgroundColor = paint;
   }
   if (playhead) playhead.style.left = `calc(3.5rem + ${beat * width}px)`;
