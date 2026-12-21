@@ -31,10 +31,12 @@ struct ConnectView: View {
                      : "主催者から案内されたサーバーURLとイベントコードを入力してください。QRを読み取れば、アプリを使わずブラウザからも参加できます。")
                     .font(.callout).foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("サーバーURL").font(.subheadline.bold())
+                    Text(session.isStudio ? "サーバーURL" : "サーバーURL または参加リンク").font(.subheadline.bold())
                     TextField("http://192.168.1.2:8787", text: $session.address)
                         .keyboardType(.URL).accessibilityLabel("サーバーURL")
-                    Text("Macと同じWi-Fiに接続し、「同じWi-Fiの端末用」のサーバーURLを入力します。参加リンクとは別です。")
+                    Text(session.isStudio
+                         ? "Macと同じWi-Fiに接続し、「同じWi-Fiの端末用」のサーバーURLを入力します。参加リンクとは別です。"
+                         : "同じWi-Fiに接続してください。参加リンクを貼る場合は、イベントコードとグループがリンクから読み込まれます（指定がある場合）。")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 VStack(alignment: .leading, spacing: 6) {
@@ -51,6 +53,13 @@ struct ConnectView: View {
                         Text("主催者の参加用QR画面に表示される6桁を入力します。Studioキーは不要です。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
+                }
+                if !session.isStudio {
+                    Picker("客席グループ", selection: $session.group) {
+                        ForEach(Session.groups, id: \.self) { group in Text(group).tag(group) }
+                    }.pickerStyle(.segmented).accessibilityLabel("客席グループ")
+                    Text("主催者から指定されたグループを選びます。指定がない場合は A のまま参加できます。")
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
                 Button(session.isStudio ? "主催者として接続" : "参加する") { session.join() }
                     .buttonStyle(.borderedProminent).controlSize(.large)
