@@ -1,0 +1,59 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  newPlan, newSong, exampleCue, readPlan, endBeat, compileSong, previewColor, blackColor
+} from '../Server/public/show-plan.js';
+
+test('studio plan round-trips through JSON and strips unknown fields', () => {
+  const plan = newPlan();
+  assert.deepEqual(readPlan(JSON.parse(JSON.stringify(plan))), plan);
+  plan.untrustedField = 'not persisted';
+  plan.events[0].songs[0].cues[0].untrustedField = 'not persisted';
+  assert.equal('untrustedField' in readPlan(plan), false);
+  assert.equal('untrustedField' in readPlan(plan).events[0].songs[0].cues[0], false);
+  plan.activeEventId = 'unknown';
+  plan.events[0].activeSongId = 'unknown';
+  assert.equal(readPlan(plan).activeEventId, plan.events[0].id);
+  assert.equal(readPlan(plan).events[0].activeSongId, plan.events[0].songs[0].id);
+});
+
+test('bad effect, range, BPM, or duplicate ID cannot be imported', () => {
+  for (const change of [
+    (event) => { event.songs[0].cues[0].effect = 'constructor'; },
+    (event) => { event.songs[0].cues[0].target = 'Z'; },
+    (event) => { event.songs[0].cues[0].beat = -1; },
+    (event) => { event.songs[0].cues[0].length = 0.1; },
+    (event) => { event.songs[0].cues[0].color = 'not a color'; },
+    (event) => { event.songs[0].cues[0].level = Infinity; },
+    (event) => { event.songs[0].bpm = 240.1; },
+    (event) => { event.songs[0].cues[1].id = event.songs[0].cues[0].id; },
+  ]) {
+    const plan = newPlan();
+    change(plan.events[0]);
+    assert.throws(() => readPlan(plan));
+  }
+});
+
+test('song compilation sorts cues and keeps adjacent rounded endpoints aligned', () => {
+  const song = newSong('イントロ');
+  song.bpm = 173;
+  song.cues = [exampleCue(4.25, 'gradient'), {...exampleCue(0), length: 4.25}];
+  const out = compileSong(song);
+  assert.equal(endBeat(song), 12.25);
+  assert.equal(out.durationMs, Math.round(12.25 * 60_000 / 173));
+  assert.equal(out.cues[0].durationMs, out.cues[1].startMs);
+  assert.equal(out.cues[1].startMs + out.cues[1].durationMs, out.durationMs);
+  assert.equal(out.cues[1].effect, 'gradient');
+});
+
+test('preview gives targeted cues priority on ties and blacks out off-range', () => {
+  const song = newSong();
+  const all = {...exampleCue(0, 'solid'), color: '#ff0000'};
+  const b = {...exampleCue(0, 'solid'), color: '#0000ff', target: 'B'};
+  song.cues = [b, all];
+  assert.match(previewColor(song, 4, 'A'), /^rgb\(\d+, 0, 0\)$/);
+  assert.match(previewColor(song, 4, 'B'), /^rgb\(0, 0, \d+\)$/);
+  assert.equal(previewColor(song, 8, 'B'), blackColor());
+  song.cues.push(exampleCue(3, 'blackout'));
+  assert.equal(previewColor(song, 4, 'B'), blackColor());
+});
