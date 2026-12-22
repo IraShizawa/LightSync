@@ -13,6 +13,8 @@ struct ShowState: Decodable {
     let online: Bool
     let serverAt: Double?
     let group, mode: String?
+    let readyAt: Double?
+    let sectionCounts: [String: Int]?
     let frames: [ShowFrame]?
 }
 
@@ -160,10 +162,21 @@ final class Session: ObservableObject {
         else if !foreground { halt() }
     }
 
-    func action(_ type: String, color: LightColor? = nil) {
-        guard let socket, state != nil else { return }
+    func action(_ type: String, color: String? = nil, level: Double? = nil) {
+        guard let socket, isStudio, let state else { return }
         var data: [String: Any] = ["type": type]
-        if let color { data["color"] = color.rawValue }
+        switch type {
+        case "manual":
+            guard hasFreshState, state.mode != "blackout", let now = state.serverAt,
+                  let ready = state.readyAt, now >= ready,
+                  let color, let level, level.isFinite, (0...1).contains(level) else { return }
+            data["color"] = color
+            data["level"] = level
+        case "arm":
+            guard hasFreshState, state.mode == "blackout" else { return }
+        case "stop", "blackout": break
+        default: return
+        }
         Task {
             do { try await send(data, to: socket) }
             catch { if self.socket === socket { socket.cancel(with: .goingAway, reason: nil) } }

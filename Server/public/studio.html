@@ -70,8 +70,8 @@
             <label>対象<select id="target"><option value="all">全体</option><option>A</option><option>B</option><option>C</option></select></label>
             <label>開始（拍）<input id="cue-beat" type="number" min="0" max="2047" step="0.25" required></label>
             <label>長さ（拍）<input id="cue-length" type="number" min="1" max="128" step="0.25" required></label>
-            <label>色<input id="color" type="color"></label>
-            <label>第2色<input id="secondary" type="color"></label>
+            <label><span id="color-label">色</span><input id="color" type="color"></label>
+            <label id="secondary-field" hidden><span>終わりの色</span><input id="secondary" type="color"></label>
             <label>明るさ <output id="level-text"></output><input id="level" type="range" min="0" max="1" step="0.01"></label>
           </fieldset>
         </section>
@@ -83,9 +83,11 @@
           <div class="audience-direction">客席のエリア</div>
           <div class="seats"><div id="preview-A">A</div><div id="preview-B">B</div><div id="preview-C">C</div></div>
         </div>
+        <p id="replay-summary" class="timing" hidden></p>
+        <button type="button" id="replay-cue" disabled>選んだ演出を最初から試す</button>
         <label>再生位置 <output id="position">0 拍 · 0:00.0</output><input type="range" id="seek" min="0" max="0" step="0.05" value="0"></label>
         <div class="actions">
-          <button class="primary" type="button" id="play">再生</button>
+          <button class="primary" type="button" id="play">曲を再生</button>
           <button type="button" id="stop">停止</button>
         </div>
       </section>

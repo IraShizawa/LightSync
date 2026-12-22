@@ -24,6 +24,7 @@ let selectedCueId = null;
 let beat = 0;
 let anchor = 0;
 let playing = false;
+let replay = null; // Local, selected-cue-only playback; never used by the live socket.
 let energized = false;
 let frame;
 let playhead;
@@ -179,7 +180,7 @@ function renderTrack() {
   track.replaceChildren(scale, ...laneNodes, playhead);
 }
 function setPreviewBeat(at) {
-  playing = false; cancelAnimationFrame(frame);
+  playing = false; replay = null; cancelAnimationFrame(frame);
   beat = at; energized = true; updatePreview();
 }
 function previewSelection() {
@@ -228,9 +229,14 @@ function renderCue() {
   $('remove-cue').disabled = !item;
   $('cue-explanation').hidden = !item;
   $('cue-time').hidden = !item;
+  $('replay-cue').disabled = !item;
+  $('replay-summary').hidden = !item;
   if (!item) return;
   $('cue-explanation').textContent = explanations[item.effect];
   const seconds = beatSeconds(song().bpm);
+  $('replay-summary').textContent = `${effects[item.effect]} · ${item.length}拍 = ${(item.length*seconds).toFixed(2)}秒`;
+  $('color-label').textContent = item.effect === 'gradient' ? '始まりの色' : '色';
+  $('secondary-field').hidden = item.effect !== 'gradient';
   $('cue-time').textContent = `小節 ${Math.floor(item.beat/4)+1} · ${(item.beat*seconds).toFixed(2)}秒から ${(item.length*seconds).toFixed(2)}秒間`;
   $('effect').value = item.effect;
   $('target').value = item.target;
@@ -253,9 +259,11 @@ function updatePreview() {
   const seconds = Math.floor((at % 60) * 10) / 10;
   $('position').value = `${beat.toFixed(2)} 拍 · ${min}:${seconds.toFixed(1).padStart(4, '0')}`;
   $('seek').value = beat;
-  $('play').textContent = playing ? '一時停止' : '再生';
+  $('play').textContent = playing && !replay ? '一時停止' : '曲を再生';
+  $('replay-cue').textContent = playing && replay ? '選んだ演出を停止' : '選んだ演出を最初から試す';
+  const previewSong = replay ? { ...currentSong, cues: [replay] } : currentSong;
   for (const group of groups) {
-    const paint = energized ? previewColor(currentSong, beat, group, globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false) : blackColor();
+    const paint = energized ? previewColor(previewSong, beat, group, globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false) : blackColor();
     $('preview-' + group).style.backgroundColor = paint;
   }
   if (playhead) playhead.style.left = `calc(3.5rem + ${beat * width}px)`;
@@ -263,14 +271,15 @@ function updatePreview() {
 function tick(now) {
   if (!playing) return;
   beat = (now - anchor) / (beatSeconds(song().bpm) * 1000);
-  if (beat >= endBeat(song())) {
-    beat = endBeat(song()); playing = false; energized = false; updatePreview(); return;
+  const end = replay ? replay.beat + replay.length : endBeat(song());
+  if (beat >= end) {
+    beat = end; playing = false; replay = null; energized = false; updatePreview(); return;
   }
   updatePreview();
   frame = requestAnimationFrame(tick);
 }
 function blackout() {
-  playing = false; energized = false; beat = 0;
+  playing = false; replay = null; energized = false; beat = 0;
   cancelAnimationFrame(frame);
   updatePreview();
 }
@@ -380,12 +389,15 @@ $('remove-cue').addEventListener('click', () => {
   const current = song();
   current.cues.splice(current.cues.indexOf(selected), 1);
   selectedCueId = null;
-  report(); save(); render(); $('new-cue').focus();
+  blackout(); report(); save(); render(); $('new-cue').focus();
 });
 function restore(direction) {
   const snapshot = history[direction]();
   if (snapshot === null) return;
-  plan = readPlan(JSON.parse(snapshot)); resetSelection(); report(); save(false); render();
+  const previousId = selectedCueId;
+  plan = readPlan(JSON.parse(snapshot)); resetSelection();
+  if (song().cues.some(item => item.id === previousId)) selectedCueId = previousId;
+  report(); save(false); render(); previewSelection();
 }
 $('undo').addEventListener('click', () => restore('undo'));
 $('redo').addEventListener('click', () => restore('redo'));
@@ -393,11 +405,23 @@ document.addEventListener('keydown', e => {
   if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || e.target.closest('input,textarea,select,[contenteditable]')) return;
   e.preventDefault(); restore(e.shiftKey ? 'redo' : 'undo');
 });
+$('replay-cue').addEventListener('click', () => {
+  const selected = cue();
+  if (!selected) return;
+  if (playing && replay) { blackout(); return; }
+  cancelAnimationFrame(frame);
+  replay = { ...selected };
+  beat = replay.beat;
+  anchor = performance.now() - beat * beatSeconds(song().bpm) * 1000;
+  playing = true; energized = true; updatePreview();
+  frame = requestAnimationFrame(tick);
+});
 $('play').addEventListener('click', () => {
-  if (playing) {
+  if (playing && !replay) {
     playing = false; cancelAnimationFrame(frame); updatePreview(); return;
   }
   if (!endBeat(song())) return;
+  replay = null; cancelAnimationFrame(frame);
   if (beat >= endBeat(song())) beat = 0;
   anchor = performance.now() - beat * beatSeconds(song().bpm) * 1000;
   playing = true; energized = true;
@@ -406,6 +430,7 @@ $('play').addEventListener('click', () => {
 });
 $('stop').addEventListener('click', blackout);
 $('seek').addEventListener('input', (e) => {
+  if (replay) { playing = false; replay = null; cancelAnimationFrame(frame); }
   beat = e.target.valueAsNumber;
   energized = true;
   if (playing) anchor = performance.now() - beat * beatSeconds(song().bpm) * 1000;

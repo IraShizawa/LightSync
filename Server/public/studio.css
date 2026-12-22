@@ -100,3 +100,9 @@ main{padding:clamp(.85rem,2.6vw,2.2rem)}
 .preview .actions button{flex:1}.inspector .hint{margin:.4rem 0}.timing{margin:.4rem 0}
 @media(max-width:64rem){.workspace{grid-template-areas:"program timeline" "preview timeline" "inspector inspector";grid-template-columns:minmax(12rem,.8fr) minmax(20rem,1.5fr)}}
 @media(max-width:45rem){.workspace{grid-template-areas:"program" "timeline" "preview" "inspector";grid-template-columns:minmax(0,1fr)}}
+
+/* A cue can be tried from its beginning, with the same endpoints at a different speed. */
+#replay-cue{width:100%;border-color:var(--accent);color:var(--accent);font-size:.85rem}
+#replay-summary{font-variant-numeric:tabular-nums;font-family:inherit}
+#cue-fields label:has(#level){grid-column:1/-1}
+.seats div{transition:none}
