@@ -36,7 +36,7 @@ LIGHTSYNC_MODE=scheduled LIGHTSYNC_CLIENTS=120 LIGHTSYNC_DURATION_SECONDS=7200 \
 | 対象 | 条件 | 結果 |
 |---|---|---|
 | `657a49d` | [生データ](measurements/657a49d-loopback-60s.json)、Linux・Node.js 24、ループバック、客席120＋Studio 1、61.44秒 | 予約33回が全員に届き、同一の予約時刻を確認。受信までの最悪のp95は5.277 ms、最大受信差4.518 ms。主催者の定期送信を止めてから全員が消灯メッセージを受信するまで最大1163.929 ms。 |
-| 2時間の連続試験 | 最終結果が確認できない | 未検証。 |
+| `cc67f6c` | [集計JSON](measurements/cc67f6c-loopback-7200s-summary.json)、[GitHub Actions・生JSONログ](https://github.com/IraShizawa/LightSync/actions/runs/50980357641)、Linux x64 / Node v24.22.3、120＋1、7201.383秒 | **合格。** 予約3869回（延べ464,280受信）を全員が受信、予定時刻一致を検証。キューごとのp95受信時間の最大8.373ms、同一キューの最大受信差6.266ms、最終消灯通知最大1129.687ms。物理画面の同期は未検証。 |
 | 実機・会場Wi-Fi | 端末と会場が必要 | 未検証。 |
 
 ## 長時間の試験結果を失わない運用
@@ -50,3 +50,5 @@ node Tests/verify-soak.mjs lightsync-soak.json "$(git rev-parse HEAD)" 7200
 ```
 
 CIでも120台・予約モード・指定時間・対象コミット・全員消灯結果が揃った場合のみ成功する。ネットワーク到着差と演奏／物理発光の同期誤差は別。
+
+2026-12-22の2時間試験は終了・集計・最終JSONを確認済み。試験時点のSHAに対する結果であり、後続変更や会場の安定性を保証しない。通常停止・再参加・ハートビート停止の数値も集計JSONに記録した。
