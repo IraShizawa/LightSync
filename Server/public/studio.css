@@ -110,3 +110,42 @@ main{padding:clamp(.85rem,2.6vw,2.2rem)}
 .tap-tempo{margin:.45rem 0 .75rem;border:1px solid var(--border);border-radius:.5rem;background:#10121b;padding:.55rem;display:grid;gap:.35rem}
 .tap-tempo p{margin:0}.tap-tempo button{font-size:.83rem;min-height:2.25rem}
 .tap-tempo #tap-tempo{border-color:var(--accent);color:var(--accent)}
+
+/* Desktop editing: keep the effect inspector, cue preview and timeline in view. */
+@media(min-width:65rem){
+  .intro{display:grid;grid-template-columns:minmax(16rem,1fr) auto;column-gap:1rem;align-items:center;margin-bottom:.15rem}
+  .intro .eyebrow{grid-column:1;margin:0;font-size:.7rem}
+  .intro h1{grid-column:1;font-size:1.6rem;margin:.12rem 0}
+  .intro p:last-of-type{grid-column:1;margin:0;font-size:.85rem}
+  .intro .steps{grid-column:2;grid-row:1/4;justify-content:flex-end;align-items:center;padding:0;gap:.25rem}
+  .steps span{font-size:.76rem;padding:.35rem .45rem}
+  main{padding:1rem clamp(.85rem,2.2vw,2rem)}
+  .workspace{margin-top:.85rem;grid-template-columns:minmax(12rem,.72fr) minmax(20rem,1.6fr) minmax(19rem,1.1fr)}
+  .panel{padding:.7rem}
+  .panel label{margin:.32rem 0}
+  .panel .section-header{margin-bottom:.35rem}
+  .stage{gap:.3rem;padding:.4rem;margin-bottom:.25rem}
+  .stage>span{padding:.15rem}
+  .seats div{min-height:3.25rem}
+  .preview .hint{margin:.25rem 0}
+  .preview .timing{padding:.35rem .5rem;margin:.3rem 0}
+  #replay-cue{min-height:2.2rem}
+  .preview label{gap:.15rem}
+  .preview .actions button{min-height:2.25rem}
+  .inspector .timing{padding:.35rem .5rem;margin:.25rem 0}
+  #cue-fields{gap:0 .45rem}
+  #cue-fields input,#cue-fields select{min-height:2.25rem}
+  #cue-fields label{gap:.2rem}
+  .tap-tempo{margin:.35rem 0;padding:.4rem;gap:.25rem;grid-template-columns:1fr 1fr}
+  .tap-tempo p,.tap-tempo #tap-tempo{grid-column:1/-1}
+  .tap-tempo button{font-size:.75rem;padding:.25rem}
+}
+@media(min-width:65rem) and (max-width:79rem){.intro{grid-template-columns:1fr}.intro .steps{grid-column:1;grid-row:auto;justify-content:flex-start;padding-top:.3rem}.workspace{grid-template-columns:minmax(11rem,.8fr) minmax(19rem,1.45fr) minmax(17rem,1fr)}}
+
+.replay-controls{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+.replay-controls #replay-summary{flex:1;min-width:6rem}
+.replay-controls #replay-cue{flex:1.45;min-width:12rem}
+.preview-position{grid-template-columns:auto 1fr;align-items:center}
+.preview-position output{text-align:right;font-variant-numeric:tabular-nums}
+.preview-position input{grid-column:1/-1}
+@media(min-width:80rem){.inspector .section-header button{min-height:2.1rem;font-size:.82rem;padding:.25rem .55rem}}

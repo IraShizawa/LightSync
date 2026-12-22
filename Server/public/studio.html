@@ -84,15 +84,15 @@
         </section>
       <section class="panel preview" aria-labelledby="preview-title">
         <div class="section-header"><h2 id="preview-title">客席プレビュー</h2><span class="chip">配信なし</span></div>
-        <p class="hint">観客には届きません。演出を選んだり色を変えたりして、見え方をすぐ確認できます。</p>
+        <p class="hint">観客には届きません。色や時間を試そう。</p>
         <div class="stage" aria-label="グループ A、B、C の光の見え方">
           <span>STAGE / ステージ</span>
-          <div class="audience-direction">客席のエリア</div>
+          <div class="audience-direction" aria-hidden="true">客席エリア</div>
           <div class="seats"><div id="preview-A">A</div><div id="preview-B">B</div><div id="preview-C">C</div></div>
         </div>
-        <p id="replay-summary" class="timing" hidden></p>
-        <button type="button" id="replay-cue" disabled>選んだ演出を最初から試す</button>
-        <label>再生位置 <output id="position">0 拍 · 0:00.0</output><input type="range" id="seek" min="0" max="0" step="0.05" value="0"></label>
+        <div class="replay-controls"><p id="replay-summary" class="timing" hidden></p>
+        <button type="button" id="replay-cue" disabled>選んだ演出を最初から試す</button></div>
+        <label class="preview-position"><span>再生位置</span><output id="position">0 拍 · 0:00.0</output><input type="range" id="seek" min="0" max="0" step="0.05" value="0"></label>
         <div class="actions">
           <button class="primary" type="button" id="play">曲を再生</button>
           <button type="button" id="stop">停止</button>

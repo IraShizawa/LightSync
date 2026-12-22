@@ -144,10 +144,17 @@ def test(browser, url, key, code):
     studio.locator("#insert-template").click()
     expect(studio.locator("[data-cue]")).to_have_count(2)
     if os.environ.get("LIGHTSYNC_EDITOR_SCREENSHOT"):
+        studio.locator("#effect").select_option("gradient")
         studio.evaluate("window.scrollTo(0, 0)")
         studio.evaluate("document.fonts.ready")
         assert studio.locator("#preview-title").bounding_box()["y"] < 900, "Preview must be visible with the editor"
+        color_box = studio.locator("#color").bounding_box()
+        assert color_box["y"] + color_box["height"] <= 900, "Color control must be visible in the 1440x900 editor"
+        secondary_box = studio.locator("#secondary").bounding_box()
+        assert secondary_box["y"] + secondary_box["height"] <= 900, "Both gradient colors must be visible"
         studio.screenshot(path=os.environ["LIGHTSYNC_EDITOR_SCREENSHOT"], full_page=False, animations="disabled")
+        studio.locator("#undo").click()
+        expect(studio.locator("#effect")).to_have_value("wave")
     studio.reload()
     expect(studio.locator("#event-name")).to_have_value("学生ライブ")
     expect(studio.locator("#song-name")).to_have_value("2曲目")
