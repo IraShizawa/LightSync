@@ -106,3 +106,7 @@ main{padding:clamp(.85rem,2.6vw,2.2rem)}
 #replay-summary{font-variant-numeric:tabular-nums;font-family:inherit}
 #cue-fields label:has(#level){grid-column:1/-1}
 .seats div{transition:none}
+
+.tap-tempo{margin:.45rem 0 .75rem;border:1px solid var(--border);border-radius:.5rem;background:#10121b;padding:.55rem;display:grid;gap:.35rem}
+.tap-tempo p{margin:0}.tap-tempo button{font-size:.83rem;min-height:2.25rem}
+.tap-tempo #tap-tempo{border-color:var(--accent);color:var(--accent)}

@@ -123,3 +123,29 @@ export function dragCueTiming(cue, deltaBeats, resize, snap = 0.25) {
     ? { beat: cue.beat, length: Math.max(1, Math.min(128, limits.beats - cue.beat, quantize(cue.length + deltaBeats))) }
     : { beat: Math.max(0, Math.min(limits.beats - cue.length, limits.beats - 1, quantize(cue.beat + deltaBeats))), length: cue.length };
 }
+
+
+// Measure the maker's own beat intervals without silently changing the song.
+// Three or more intervals, recent median to limit the influence of one uneven tap.
+export class TapTempo {
+  constructor() { this.reset(); }
+  reset() { this.last = null; this.intervals = []; }
+  tap(at) {
+    if (!Number.isFinite(at)) return this.result();
+    if (this.last === null || at <= this.last || at - this.last > 1500) {
+      this.reset(); this.last = at; return this.result();
+    }
+    const interval = at - this.last;
+    if (interval < 250) return this.result(); // Ignore a double click.
+    this.last = at;
+    this.intervals.push(interval);
+    if (this.intervals.length > 5) this.intervals.shift();
+    return this.result();
+  }
+  result() {
+    const sorted = [...this.intervals].sort((a,b)=>a-b);
+    const n = sorted.length;
+    const median = n % 2 ? sorted[(n-1)/2] : (sorted[n/2-1]+sorted[n/2])/2;
+    return { count: this.last === null ? 0 : n+1, bpm: n >= 3 ? Math.round(60000/median) : null };
+  }
+}

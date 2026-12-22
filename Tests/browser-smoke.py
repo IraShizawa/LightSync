@@ -67,6 +67,26 @@ def test(browser, url, key, code):
     studio.locator("#new-song").click()
     studio.locator("#song-name").fill("2曲目")
     studio.locator("#song-name").press("Tab")
+    # Tap a tempo, preview a proposed value, and apply only on explicit confirmation.
+    studio.locator("#bpm").fill("100")
+    studio.locator("#bpm").press("Tab")
+    expect(studio.locator("#tap-apply")).to_be_disabled()
+    for i in range(4):
+        studio.locator("#tap-tempo").click()
+        if i < 3:
+            studio.wait_for_timeout(500)
+    expect(studio.locator("#tap-apply")).to_be_enabled()
+    expect(studio.locator("#bpm")).to_have_value("100")
+    measured = int(re.search(r"約 (\d+) BPM", studio.locator("#tap-result").inner_text())[1])
+    assert 40 <= measured <= 240
+    studio.locator("#tap-apply").click()
+    expect(studio.locator("#bpm")).to_have_value(str(measured))
+    expect(studio.locator("#tap-apply")).to_be_disabled()
+    if measured != 100:
+        studio.locator("#undo").click()
+        expect(studio.locator("#bpm")).to_have_value("100")
+    studio.locator("#bpm").fill("120")
+    studio.locator("#bpm").press("Tab")
     # Author a single cue, drag it, resize, and undo/redo before using a worked example.
     studio.locator("#new-cue").click()
     expect(studio.locator("[data-cue]")).to_have_count(1)

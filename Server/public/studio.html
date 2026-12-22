@@ -41,6 +41,13 @@
         <ol id="song-list" class="song-list"></ol>
         <label>曲名<input type="text" id="song-name" maxlength="80" required></label>
         <label>テンポ（BPM）<input type="number" id="bpm" min="40" max="240" step="1" required></label><p class="hint" id="tempo-note"></p>
+        <div class="tap-tempo">
+          <p class="hint">曲を聴きながら4回以上タップして、1拍の長さを測ってみよう。</p>
+          <button id="tap-tempo" type="button">拍に合わせてタップ</button>
+          <p id="tap-result" class="hint" role="status">まだ測っていません。</p>
+          <button id="tap-apply" type="button" disabled>測ったBPMを使う</button>
+          <button id="tap-reset" type="button" disabled>測り直す</button>
+        </div>
         <div class="actions">
           <button type="button" id="move-up">↑ 前へ</button>
           <button type="button" id="move-down">↓ 後へ</button>

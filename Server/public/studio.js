@@ -1,7 +1,7 @@
 import { normalizeProgram, MIN_CUE_MS } from './live-engine.js';
 import {
   groups, effects, limits, storageKey, newPlan, newEvent, newSong, exampleCue,
-  readPlan, endBeat, beatSeconds, previewColor, blackColor, compileSong, countCues, EditHistory, dragCueTiming
+  readPlan, endBeat, beatSeconds, previewColor, blackColor, compileSong, countCues, EditHistory, dragCueTiming, TapTempo
 } from './show-plan.js';
 
 const $ = (id) => document.getElementById(id);
@@ -20,6 +20,7 @@ try {
   report('保存した公演を開けなかったため、サンプルを表示しています。書き出しボタンから現在の公演を保存できます。');
 }
 const history = new EditHistory(JSON.stringify(plan));
+const tempo = new TapTempo();
 let selectedCueId = null;
 let beat = 0;
 let anchor = 0;
@@ -71,6 +72,7 @@ function report(message = '') {
 }
 function resetSelection() {
   selectedCueId = null;
+  tempo.reset(); renderTempo();
   blackout();
 }
 function refocus(selector) {
@@ -283,6 +285,20 @@ function blackout() {
   cancelAnimationFrame(frame);
   updatePreview();
 }
+function renderTempo() {
+  const {count, bpm} = tempo.result();
+  $('tap-result').textContent = bpm !== null
+    ? `測定値 約 ${bpm} BPM · 1拍 ${beatSeconds(bpm).toFixed(2)}秒`
+    : count ? `${count}回 · あと${4-count}回` : 'まだ測っていません。';
+  $('tap-apply').disabled = bpm === null;
+  $('tap-reset').disabled = count === 0;
+}
+function applyTempo(bpm) {
+  blackout();
+  song().bpm = bpm;
+  tempo.reset(); renderTempo();
+  report(); save(); render(); previewSelection();
+}
 function setCueField(id, field, numeric = false) {
   const input = $(id);
   input.addEventListener('change', () => {
@@ -359,7 +375,13 @@ $('move-up').addEventListener('click', () => moveSong(-1));
 $('move-down').addEventListener('click', () => moveSong(1));
 $('bpm').addEventListener('change', (e) => {
   if (!e.target.checkValidity()) { report('BPMは40〜240の整数で入力してください。'); e.target.value = song().bpm; return; }
-  blackout(); song().bpm = e.target.valueAsNumber; report(); save(); render();
+  applyTempo(e.target.valueAsNumber);
+});
+$('tap-tempo').addEventListener('click', () => { tempo.tap(performance.now()); renderTempo(); });
+$('tap-reset').addEventListener('click', () => { tempo.reset(); renderTempo(); });
+$('tap-apply').addEventListener('click', () => {
+  const bpm = tempo.result().bpm;
+  if (bpm !== null) applyTempo(bpm);
 });
 for (const [value, name] of Object.entries(effects)) {
   const option = element('option', '', name); option.value = value; $('effect').append(option);

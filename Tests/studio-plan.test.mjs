@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  newPlan, newSong, exampleCue, readPlan, endBeat, compileSong, previewColor, blackColor, EditHistory, dragCueTiming
+  newPlan, newSong, exampleCue, readPlan, endBeat, compileSong, previewColor, blackColor, EditHistory, dragCueTiming, TapTempo
 } from '../Server/public/show-plan.js';
 
 test('studio plan round-trips through JSON and strips unknown fields', () => {
@@ -81,4 +81,28 @@ test('direct manipulation snaps to quarter beats and caps at song boundaries', (
   assert.deepEqual(dragCueTiming(cue, -100, true), {beat:8,length:1});
   assert.deepEqual(dragCueTiming(cue, 2.13, true), {beat:8,length:10.25});
   assert.deepEqual(dragCueTiming({beat:2045,length:2}, 10, true), {beat:2045,length:3});
+});
+
+
+test('tap tempo requires four actual taps, rejects double taps, and uses recent median', () => {
+  const tempo = new TapTempo();
+  assert.deepEqual(tempo.tap(100), { count:1, bpm:null });
+  tempo.tap(130); // ignored accidental double-click
+  tempo.tap(600);
+  tempo.tap(1100);
+  assert.equal(tempo.result().bpm, null);
+  assert.deepEqual(tempo.tap(1670), { count:4, bpm:120 });
+  tempo.tap(2170);
+  tempo.tap(2670);
+  tempo.tap(3170);
+  tempo.tap(3670);
+  assert.deepEqual(tempo.result(), { count:6, bpm:120 });
+  assert.deepEqual(tempo.tap(6000), { count:1, bpm:null });
+  tempo.reset();
+  assert.deepEqual(tempo.result(), { count:0, bpm:null });
+  [0,250,500,750].forEach(t => tempo.tap(t));
+  assert.equal(tempo.result().bpm, 240);
+  tempo.reset();
+  [0,1500,3000,4500].forEach(t => tempo.tap(t));
+  assert.equal(tempo.result().bpm, 40);
 });
