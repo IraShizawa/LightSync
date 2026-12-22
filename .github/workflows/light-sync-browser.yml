@@ -1,0 +1,37 @@
+name: LightSync browser rehearsal
+
+on:
+  push:
+    branches: [feature/live-foundation]
+    paths:
+      - 'Server/**'
+      - 'Tests/browser-smoke.py'
+      - '.github/workflows/light-sync-browser.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    # Free standard public GitHub runner only.
+    if: github.event.repository.private == false && github.repository == 'IraShizawa/LightSync'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm test
+      - name: Install isolated browser test dependency
+        run: |
+          python3 -m venv "$RUNNER_TEMP/lightsync-browser"
+          "$RUNNER_TEMP/lightsync-browser/bin/pip" install playwright==1.62.0
+          google-chrome --version
+      - name: Rehearse using the runner's real Chrome browser
+        run: "$RUNNER_TEMP/lightsync-browser/bin/python Tests/browser-smoke.py"

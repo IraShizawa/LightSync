@@ -1,0 +1,128 @@
+"""End-to-end browser test of LightSync's own local test server.
+
+Requires Python Playwright and a Chromium or Chrome executable. No external site,
+credentials, device emulation claims, or screen-to-screen timing measurements.
+"""
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main():
+    with subprocess.Popen(
+        ["node", "Server/main.ts"], cwd=ROOT, env={**os.environ, "PORT": "0"},
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+    ) as server:
+        try:
+            url = key = code = None
+            for line in server.stdout:
+                match = re.search(r"サーバーURL: (http://127\.0\.0\.1:\d+)", line)
+                if match:
+                    url = match[1]
+                match = re.search(r"Studioキー（主催者専用）: (\S+)", line)
+                if match:
+                    key = match[1]
+                match = re.search(r"イベントコード（観客用・6桁）: (\d{6})", line)
+                if match:
+                    code = match[1]
+                if url and key and code:
+                    break
+            assert url and key and code, "Local test server startup failed"
+            with sync_playwright() as p:
+                executable = os.environ.get("LIGHTSYNC_CHROME") or shutil.which("google-chrome")
+                browser = p.chromium.launch(executable_path=executable, headless=True)
+                test(browser, url, key, code)
+                browser.close()
+        finally:
+            server.terminate()
+            server.wait(timeout=5)
+
+
+def test(browser, url, key, code):
+    errors = []
+    studio_context = browser.new_context(viewport={"width": 1440, "height": 900})
+    guest_context = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    studio = studio_context.new_page()
+    guest = guest_context.new_page()
+    for page in (studio, guest):
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        page.set_default_timeout(7000)
+
+    studio.goto(url + "/studio.html")
+    expect(studio.locator("#song-name")).to_have_value("サンプル曲")
+    studio.locator("#event-name").fill("学生ライブ")
+    studio.locator("#event-name").press("Tab")
+    studio.locator("#song-name").fill("1曲目")
+    studio.locator("#song-name").press("Tab")
+    studio.locator("#play").click()
+    expect(studio.locator("#preview-A")).not_to_have_css("background-color", "rgb(0, 0, 0)")
+    studio.locator("#stop").click()
+    expect(studio.locator("#preview-A")).to_have_css("background-color", "rgb(0, 0, 0)")
+    studio.locator("#new-song").click()
+    studio.locator("#song-name").fill("2曲目")
+    studio.locator("#song-name").press("Tab")
+    studio.locator("#template").select_option("chorus")
+    studio.locator("#insert-template").click()
+    expect(studio.locator("[data-cue]")).to_have_count(2)
+    studio.reload()
+    expect(studio.locator("#event-name")).to_have_value("学生ライブ")
+    expect(studio.locator("#song-name")).to_have_value("2曲目")
+    expect(studio.locator("[data-cue]")).to_have_count(2)
+    studio.locator("#studio-key").fill(key)
+    studio.locator("#live-connect").click()
+    expect(studio.locator("#live-panel")).to_be_visible()
+    studio.locator("#invite-group").select_option("B")
+    invite = studio.locator("#invite-link").get_attribute("href")
+    assert invite == f"{url}/?code={code}&group=B"
+    expect(studio.locator("#invite-img")).to_be_visible()
+    studio.wait_for_function("document.querySelector('#invite-img').complete && document.querySelector('#invite-img').naturalWidth > 0")
+    guest.goto(invite)
+    expect(guest.locator("#code")).to_have_value(code)
+    expect(guest.locator("#group")).to_have_value("B")
+    guest.get_by_role("button", name="参加する").click()
+    expect(studio.locator("#live-state")).to_contain_text("客席 1 台")
+    expect(studio.locator("#live-state")).to_contain_text("B 1")
+    expect(guest.locator("#lamp")).to_have_class(re.compile(r"\bdark\b"))
+    studio.locator("#live-play").click()
+    expect(studio.locator("#live-playing")).to_contain_text("2曲目")
+    expect(guest.locator("body")).to_have_class(re.compile(r"\blit\b"))
+    # The selected next song is not the currently running song.
+    studio.locator("#live-previous").click()
+    expect(studio.locator("#live-program")).to_contain_text("1曲目")
+    expect(studio.locator("#live-playing")).to_contain_text("2曲目")
+    guest.locator("#mute").click()
+    expect(guest.locator("#lamp")).to_have_class(re.compile(r"\bdark\b"))
+    guest.locator("#mute").click()
+    expect(guest.locator("body")).to_have_class(re.compile(r"\blit\b"))
+    studio.locator("#live-blackout").click()
+    expect(guest.locator("#lamp")).to_have_class(re.compile(r"\bdark\b"))
+    expect(studio.locator("#live-play")).to_be_disabled()
+    expect(studio.locator("#live-manual")).to_be_disabled()
+    studio.locator("#live-arm").click()
+    expect(studio.locator("#live-state")).to_contain_text("待機中")
+    expect(guest.locator("#lamp")).to_have_class(re.compile(r"\bdark\b"))
+    studio.locator("#live-manual").click()
+    expect(guest.locator("body")).to_have_class(re.compile(r"\blit\b"))
+    guest.locator("#exit").click()
+    expect(studio.locator("#live-state")).to_contain_text("客席 0 台")
+    guest.get_by_role("button", name="参加する").click()
+    expect(guest.locator("body")).to_have_class(re.compile(r"\blit\b"))
+    studio.locator("#live-disconnect").click()
+    expect(guest.locator("#lamp")).to_have_class(re.compile(r"\bdark\b"))
+    assert not errors, f"Browser script errors: {errors}"
+    # This checks CSS viewport overflow, not UI quality on physical devices.
+    for page in (studio, guest):
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "Horizontal page overflow"
+    print("PASS: real Chromium authoring, offline preview, persistence, group QR/link, scheduled light, setlist separation, mute, emergency latch, reconnect and disconnect.")
+    guest_context.close()
+    studio_context.close()
+
+
+if __name__ == "__main__":
+    main()
