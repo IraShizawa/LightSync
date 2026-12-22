@@ -1,6 +1,7 @@
+import { normalizeProgram, MIN_CUE_MS } from './live-engine.js';
 import {
   groups, effects, limits, storageKey, newPlan, newEvent, newSong, exampleCue,
-  readPlan, endBeat, beatSeconds, previewColor, blackColor, compileSong, countCues
+  readPlan, endBeat, beatSeconds, previewColor, blackColor, compileSong, countCues, EditHistory, dragCueTiming
 } from './show-plan.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,6 +19,7 @@ try {
   plan = newPlan();
   report('保存した公演を開けなかったため、サンプルを表示しています。書き出しボタンから現在の公演を保存できます。');
 }
+const history = new EditHistory(JSON.stringify(plan));
 let selectedCueId = null;
 let beat = 0;
 let anchor = 0;
@@ -41,7 +43,7 @@ export function selectRelativeSong(delta) {
   const item = songs[index + delta];
   if (!item) return;
   event().activeSongId = item.id;
-  resetSelection(); report(); save(); render();
+  resetSelection(); report(); save(false); render();
 }
 function emitSelection() {
   document.dispatchEvent(new CustomEvent('lightsync:selection', { detail: currentSelection() }));
@@ -50,8 +52,15 @@ function setStatus(text) {
   const status = $('save-status');
   if (status.textContent !== text) status.textContent = text;
 }
-function save() {
-  try { localStorage.setItem(storageKey, JSON.stringify(plan)); setStatus('このブラウザに保存済み'); }
+function historyButtons() {
+  $('undo').disabled = !history.past.length;
+  $('redo').disabled = !history.future.length;
+}
+function save(record = true) {
+  const snapshot = JSON.stringify(plan);
+  if (record) history.record(snapshot); else history.navigate(snapshot);
+  historyButtons();
+  try { localStorage.setItem(storageKey, snapshot); setStatus('このブラウザに保存済み'); }
   catch { setStatus('保存できません。ファイルに書き出してください'); }
   emitSelection();
 }
@@ -86,7 +95,7 @@ function render() {
     const btn = button(`${index + 1}. ${item.name}`, () => {
       if (item.id === currentSong.id) return;
       current.activeSongId = item.id;
-      resetSelection(); report(); save(); render();
+      resetSelection(); report(); save(false); render();
       refocus(`[data-song="${item.id}"]`);
     });
     btn.dataset.song = item.id;
@@ -95,6 +104,13 @@ function render() {
   }));
   $('song-name').value = currentSong.name;
   $('bpm').value = currentSong.bpm;
+  $('tempo-note').textContent = `1拍 = ${beatSeconds(currentSong.bpm).toFixed(2)}秒。4拍で1小節（4拍子）。`;
+  const program = compileSong(currentSong);
+  const check = $('plan-check');
+  const valid = Boolean(normalizeProgram(program));
+  check.dataset.state = valid ? 'ready' : 'edit';
+  check.textContent = valid ? '✓ 本番配信の条件を満たしています（編集内容は自動配信されません）' : !program.cues.length ? '最初の演出を追加して、客席プレビューで試そう。' : program.cues.some(item => item.durationMs < MIN_CUE_MS) ? '1.6秒未満の演出があります。長さを伸ばしてください。' : '重なる演出か曲の長さを確認してください。プレビューはできますが、本番配信はできません。';
+  $('timeline-summary').textContent = `${currentSong.cues.length} 個の演出 · ${(endBeat(currentSong)*beatSeconds(currentSong.bpm)).toFixed(1)} 秒 · ${currentSong.bpm} BPM`;
   $('remove-event').disabled = plan.events.length < 2;
   $('new-event').disabled = plan.events.length >= limits.events;
   $('remove-song').disabled = current.songs.length < 2;
@@ -118,8 +134,12 @@ function renderTrack() {
   track.style.setProperty('--beat-width', `${width}px`);
   const scale = element('div', 'scale');
   for (let n = 0; n < lastBeat; n += 4) {
-    const tick = element('span', '', String(n)); tick.style.width = `${width * 4}px`; scale.append(tick);
+    const tick = element('span', '', `小節 ${n/4+1}\n${n}拍`); tick.style.width = `${width * 4}px`; scale.append(tick);
   }
+  scale.addEventListener('click', e => {
+    const x = e.clientX - scale.getBoundingClientRect().left - parseFloat(getComputedStyle(scale).paddingLeft);
+    setPreviewBeat(Math.max(0, Math.min(endBeat(song()), x / width)));
+  });
   const laneNodes = ['all', ...groups].map((target) => {
     const label = target === 'all' ? '全体' : target;
     const lane = element('div', 'lane');
@@ -133,6 +153,7 @@ function renderTrack() {
       ends[layer] = c.beat + c.length;
       const btn = button(effects[c.effect], () => {
         selectedCueId = c.id;
+        previewSelection();
         renderCue();
         for (const item of track.querySelectorAll('[data-cue]')) {
           item.setAttribute('aria-pressed', String(item.dataset.cue === c.id));
@@ -140,6 +161,8 @@ function renderTrack() {
       });
       btn.className = 'cue';
       btn.dataset.cue = c.id;
+      btn.style.setProperty('--cue-tint', c.effect === 'blackout' ? '#77788a' : c.color);
+      enableCueDrag(btn, c);
       btn.style.left = `${c.beat * width}px`;
       btn.style.width = `${c.length * width}px`;
       btn.style.top = `${4 + 47 * layer}px`;
@@ -155,12 +178,60 @@ function renderTrack() {
   playhead.setAttribute('aria-hidden', 'true');
   track.replaceChildren(scale, ...laneNodes, playhead);
 }
+function setPreviewBeat(at) {
+  playing = false; cancelAnimationFrame(frame);
+  beat = at; energized = true; updatePreview();
+}
+function previewSelection() {
+  if (cue()) setPreviewBeat(cue().beat + cue().length / 2);
+}
+function enableCueDrag(btn, item) {
+  let drag;
+  btn.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    const box = btn.getBoundingClientRect();
+    drag = { id:e.pointerId, x:e.clientX, resize:box.right-e.clientX < Math.min(13, box.width/3), moved:false };
+    btn.setPointerCapture(e.pointerId);
+  });
+  btn.addEventListener('pointermove', e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    const delta = e.clientX-drag.x;
+    if (Math.abs(delta) < 4 && !drag.moved) return;
+    drag.moved = true; btn.classList.add('dragging');
+    const next = dragCueTiming(item, delta/width, drag.resize);
+    btn.style.left = `${next.beat*width}px`; btn.style.width = `${next.length*width}px`;
+  });
+  function finish(e, canceled = false) {
+    if (!drag || drag.id !== e.pointerId) return;
+    const old = drag; drag = null;
+    if (!old.moved) return;
+    if (!canceled) Object.assign(item, dragCueTiming(item, (e.clientX-old.x)/width, old.resize));
+    selectedCueId = item.id; previewSelection(); report(); save(!canceled); render();
+    refocus(`[data-cue="${item.id}"]`);
+  }
+  btn.addEventListener('pointerup', e => finish(e));
+  btn.addEventListener('pointercancel', e => finish(e, true));
+}
+const explanations = {
+  solid:'同じ色を保つ。色・明るさ・長さの違いを試そう。',
+  'fade-in':'暗い状態から少しずつ明るくする。曲の入りに使いやすい。',
+  'fade-out':'明るさを少しずつ下げる。曲の終わりに使いやすい。',
+  gradient:'最初の色から第2色へ、時間とともに変化する。',
+  pulse:'ゆっくり明るさを変えて呼吸するような光にする。',
+  wave:'A・B・Cの点灯時刻を少しずらし、光が移動する感覚を作る。',
+  blackout:'この時間の対象エリアを消灯する。'
+};
 function renderCue() {
   const item = cue();
   $('empty-cue').hidden = Boolean(item);
   $('cue-fields').hidden = !item;
   $('remove-cue').disabled = !item;
+  $('cue-explanation').hidden = !item;
+  $('cue-time').hidden = !item;
   if (!item) return;
+  $('cue-explanation').textContent = explanations[item.effect];
+  const seconds = beatSeconds(song().bpm);
+  $('cue-time').textContent = `小節 ${Math.floor(item.beat/4)+1} · ${(item.beat*seconds).toFixed(2)}秒から ${(item.length*seconds).toFixed(2)}秒間`;
   $('effect').value = item.effect;
   $('target').value = item.target;
   $('cue-beat').value = item.beat;
@@ -171,7 +242,7 @@ function renderCue() {
   $('level-text').value = `${Math.round(item.level * 100)}%`;
   const isBlackout = item.effect === 'blackout';
   $('color').disabled = isBlackout;
-  $('secondary').disabled = !['gradient', 'wave'].includes(item.effect);
+  $('secondary').disabled = item.effect !== 'gradient';
   $('level').disabled = isBlackout;
 }
 function updatePreview() {
@@ -216,7 +287,7 @@ function setCueField(id, field, numeric = false) {
     } catch (err) {
       selected[field] = previous; renderCue(); report(err.message); return;
     }
-    report(); save(); renderTrack(); renderCue(); updatePreview();
+    report(); save(); render(); previewSelection();
   });
 }
 function addCues(items) {
@@ -226,7 +297,7 @@ function addCues(items) {
   }
   current.cues.push(...items);
   selectedCueId = items[0].id;
-  report(); save(); render();
+  report(); save(); render(); previewSelection();
   $('effect').focus();
 }
 function rename(input, item) {
@@ -244,7 +315,7 @@ function moveSong(offset) {
 }
 
 $('event-select').addEventListener('change', (e) => {
-  plan.activeEventId = e.target.value; resetSelection(); report(); save(); render();
+  plan.activeEventId = e.target.value; resetSelection(); report(); save(false); render();
 });
 $('event-name').addEventListener('change', (e) => rename(e.target, event()));
 $('song-name').addEventListener('change', (e) => rename(e.target, song()));
@@ -310,6 +381,17 @@ $('remove-cue').addEventListener('click', () => {
   current.cues.splice(current.cues.indexOf(selected), 1);
   selectedCueId = null;
   report(); save(); render(); $('new-cue').focus();
+});
+function restore(direction) {
+  const snapshot = history[direction]();
+  if (snapshot === null) return;
+  plan = readPlan(JSON.parse(snapshot)); resetSelection(); report(); save(false); render();
+}
+$('undo').addEventListener('click', () => restore('undo'));
+$('redo').addEventListener('click', () => restore('redo'));
+document.addEventListener('keydown', e => {
+  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || e.target.closest('input,textarea,select,[contenteditable]')) return;
+  e.preventDefault(); restore(e.shiftKey ? 'redo' : 'undo');
 });
 $('play').addEventListener('click', () => {
   if (playing) {

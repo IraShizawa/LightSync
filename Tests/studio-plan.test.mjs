@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  newPlan, newSong, exampleCue, readPlan, endBeat, compileSong, previewColor, blackColor
+  newPlan, newSong, exampleCue, readPlan, endBeat, compileSong, previewColor, blackColor, EditHistory, dragCueTiming
 } from '../Server/public/show-plan.js';
 
 test('studio plan round-trips through JSON and strips unknown fields', () => {
@@ -56,4 +56,29 @@ test('preview gives targeted cues priority on ties and blacks out off-range', ()
   assert.equal(previewColor(song, 8, 'B'), blackColor());
   song.cues.push(exampleCue(3, 'blackout'));
   assert.equal(previewColor(song, 4, 'B'), blackColor());
+});
+
+
+test('authored edits can be undone and redone with bounded independent history', () => {
+  const history = new EditHistory('a', 2, 100);
+  assert.equal(history.undo(), null);
+  history.record('b'); history.record('c'); history.record('d');
+  assert.equal(history.undo(), 'c');
+  assert.equal(history.undo(), 'b');
+  assert.equal(history.undo(), null);
+  assert.equal(history.redo(), 'c');
+  history.record('e');
+  assert.equal(history.redo(), null);
+  history.navigate('e:next song');
+  assert.equal(history.undo(), 'c');
+});
+
+test('direct manipulation snaps to quarter beats and caps at song boundaries', () => {
+  const cue = {...exampleCue(8), length:8};
+  assert.deepEqual(dragCueTiming(cue, 2.13, false), {beat:10.25,length:8});
+  assert.deepEqual(dragCueTiming(cue, -100, false), {beat:0,length:8});
+  assert.deepEqual(dragCueTiming(cue, 9999, false), {beat:2040,length:8});
+  assert.deepEqual(dragCueTiming(cue, -100, true), {beat:8,length:1});
+  assert.deepEqual(dragCueTiming(cue, 2.13, true), {beat:8,length:10.25});
+  assert.deepEqual(dragCueTiming({beat:2045,length:2}, 10, true), {beat:2045,length:3});
 });

@@ -54,3 +54,32 @@ fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 .8rem;
 #live-panel .actions,.manual-controls,#invite-section .actions{flex-wrap:wrap}
 .manual-controls{align-items:end;margin-top:.75rem}.danger{background:#4f1827;color:#ffe3eb;border-color:#da8aa2;font-weight:750}
 #invite-link{color:#c2afff;overflow-wrap:anywhere}#invite-img{background:#fff;border-radius:.35rem;display:block}
+
+/* The editing canvas comes first. Live control is an explicit, separate step. */
+.mast{position:sticky;top:0;z-index:6;backdrop-filter:blur(16px);background:#10111af5}
+.mast-actions{justify-content:flex-end}.jump-live{color:var(--accent);font-size:.86rem;text-decoration:none;padding:.5rem}
+.intro{margin-bottom:1rem}.intro .eyebrow,.section-header .eyebrow{margin:0 0 .25rem;letter-spacing:.15em}
+.steps{display:flex;flex-wrap:wrap;gap:.6rem;padding:.75rem 0;color:var(--muted);font-size:.85rem}
+.steps span{display:flex;gap:.55rem;align-items:center;border:1px solid var(--border);border-radius:.5rem;padding:.55rem .8rem;background:#141720}
+.steps b{color:var(--accent);font:600 .8rem ui-monospace,monospace}
+.workspace{grid-template-areas:"program timeline timeline" "program preview inspector";grid-template-columns:minmax(13rem,.8fr) minmax(17rem,1.15fr) minmax(20rem,1.2fr);gap:.85rem;margin-top:.8rem}
+.program{grid-area:program}.timeline-panel{grid-area:timeline}.preview{grid-area:preview;grid-column:auto}.inspector{grid-area:inspector}
+.live-section{margin-top:1.5rem;scroll-margin-top:5rem}
+.timeline-meta{font: .78rem/1.6 ui-monospace,monospace;color:var(--muted);display:flex;justify-content:space-between;gap:.65rem;flex-wrap:wrap}
+.timeline-wrap{background:#0e1019}
+.scale{height:2.65rem;align-items:center;cursor:crosshair}
+.scale span{flex:none;white-space:pre-line;line-height:1.1;user-select:none;padding:.2rem 0;font-variant-numeric:tabular-nums}
+.lane{background:repeating-linear-gradient(90deg,transparent 0,transparent calc(var(--beat-width) - 1px),#202535 calc(var(--beat-width) - 1px),#202535 var(--beat-width)),repeating-linear-gradient(90deg,transparent 0,transparent calc(var(--beat-width) * 4 - 1px),#454b60 calc(var(--beat-width) * 4 - 1px),#454b60 calc(var(--beat-width) * 4))}
+.cue{background:linear-gradient(105deg,#202332,#29253a);border-left:5px solid var(--cue-tint,#ad9bf5);border-top:1px solid #676077;border-bottom:1px solid #676077;border-right:1px solid #676077;cursor:grab;touch-action:none;text-align:left;padding-right:14px}
+.cue::after{content:"";position:absolute;right:3px;top:20%;height:60%;width:3px;border-left:1px solid #b6b2c4;border-right:1px solid #b6b2c4}
+.cue[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px;background:#39304c}.cue.dragging{cursor:grabbing;opacity:.8;z-index:4}
+.playhead{top:2.2rem;background:var(--focus);box-shadow:0 0 7px #95e6c07a}.playhead::before{content:"";position:absolute;top:0;left:-4px;border-top:7px solid var(--focus);border-left:5px solid transparent;border-right:5px solid transparent}
+.stage{padding:.9rem;gap:.55rem}.stage>span{border-bottom:3px solid #77728b;letter-spacing:.15em;padding:.45rem 0}
+.audience-direction{font-size:.72rem;color:var(--muted)}.seats{gap:.5rem}.seats div{min-height:6rem;border-radius:.7rem;box-shadow:inset 0 0 0 5px #06070b;border:1px solid #4b4d61}
+.timing{font: .8rem/1.5 ui-monospace,monospace;background:#10121b;padding:.65rem;border-radius:.5rem;color:var(--accent)}
+@media(max-width:64rem){.workspace{grid-template-areas:"program timeline" "preview timeline" "inspector inspector";grid-template-columns:minmax(12rem,.8fr) minmax(20rem,1.5fr)}}
+@media(max-width:45rem){.workspace{grid-template-areas:"program" "timeline" "preview" "inspector";grid-template-columns:minmax(0,1fr)}.mast{position:sticky}.mast-actions{justify-content:flex-start}.timeline-panel .section-header{flex-wrap:wrap}.live-section{scroll-margin-top:1rem}.steps{gap:.3rem}.steps span{padding:.35rem .5rem}}
+
+#plan-check{padding:.4rem .65rem;border-radius:.4rem;background:#202332;margin:.35rem 0}#plan-check[data-state=ready]{color:#a4f6d1}#plan-check[data-state=edit]{color:#ffe1ad}
+
+.quick-state{font-size:.8rem;color:var(--mint,#a4f6d1);font-variant-numeric:tabular-nums}

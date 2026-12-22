@@ -31,8 +31,11 @@ function render() {
   $("live-connect").disabled = Boolean(ws);
   $("live-disconnect").disabled = !ws;
   $("live-panel").hidden = !connected;
+  $("quick-blackout").hidden = !connected;
+  $("quick-live-state").hidden = !connected;
   if (!connected) { colorWS = null; $("invite-section").hidden = true; return; }
   const blackout = state.mode === "blackout";
+  $("quick-live-state").textContent = (labels[state.mode] ?? labels.idle) + " · " + state.connected + " 台";
   $("live-state").textContent = (labels[state.mode] ?? labels.idle) + " · 客席 " + state.connected + " 台" +
     (state.sectionCounts ? ` (A ${state.sectionCounts.A} / B ${state.sectionCounts.B} / C ${state.sectionCounts.C})` : "");
   $("live-latency").textContent = Number.isFinite(colorWS) ? `往復 ${Math.round(colorWS)} ms（このStudioのみ）` : "往復時間を計測中";
@@ -44,6 +47,7 @@ function render() {
   if (cooling) $("live-ready").textContent = `安全のため色の切替まであと ${(Math.ceil(wait / 100) / 10).toFixed(1)} 秒`;
   $("live-manual").disabled = blackout || cooling;
   $("live-blackout").disabled = blackout;
+  $("quick-blackout").disabled = blackout;
   const current = currentSelection();
   const valid = normalizeProgram(current.song);
   const { index, total } = songPosition();
@@ -126,6 +130,7 @@ $("live-manual").onclick = () => {
   send({ type: "manual", color: $("manual-color").value, level: Number($("manual-level").value) / 100 });
 };
 $("live-stop").onclick = () => { send({ type: "stop" }); status("停止を送信しました。"); };
+$("quick-blackout").onclick = () => $("live-blackout").click();
 $("live-blackout").onclick = () => { send({ type: "blackout" }); status("緊急消灯を送信しました。"); };
 $("live-arm").onclick = () => { send({ type: "arm" }); status("解除を送信しました。演出は自動で再開しません。"); };
 $("invite-base").onchange = $("invite-group").onchange = showLink;

@@ -90,3 +90,36 @@ export function compileSong(input) {
     })).sort((a, b) => a.startMs - b.startMs)
   };
 }
+
+// The editor stores bounded snapshots, never a live show's state or credentials.
+export class EditHistory {
+  constructor(initial, limit = 24, maxChars = 4_000_000) {
+    this.current = initial; this.past = []; this.future = [];
+    this.limit = limit; this.maxChars = maxChars;
+  }
+  record(next) {
+    if (next === this.current) return false;
+    this.past.push(this.current); this.current = next; this.future = [];
+    while (this.past.length > this.limit ||
+      this.past.reduce((n, entry) => n + entry.length, 0) > this.maxChars) this.past.shift();
+    return true;
+  }
+  // Navigation changes the active song, not its authored contents.
+  navigate(next) { this.current = next; }
+  undo() {
+    if (!this.past.length) return null;
+    this.future.push(this.current); this.current = this.past.pop(); return this.current;
+  }
+  redo() {
+    if (!this.future.length) return null;
+    this.past.push(this.current); this.current = this.future.pop(); return this.current;
+  }
+}
+
+export function dragCueTiming(cue, deltaBeats, resize, snap = 0.25) {
+  const quantize = n => Math.round(n / snap) * snap;
+  if (!Number.isFinite(deltaBeats) || !Number.isFinite(snap) || snap <= 0) return { beat: cue.beat, length: cue.length };
+  return resize
+    ? { beat: cue.beat, length: Math.max(1, Math.min(128, limits.beats - cue.beat, quantize(cue.length + deltaBeats))) }
+    : { beat: Math.max(0, Math.min(limits.beats - cue.length, limits.beats - 1, quantize(cue.beat + deltaBeats))), length: cue.length };
+}

@@ -34,4 +34,12 @@ jobs:
           "$RUNNER_TEMP/lightsync-browser/bin/pip" install playwright==1.62.0
           google-chrome --version
       - name: Rehearse using the runner's real Chrome browser
+        env:
+          LIGHTSYNC_EDITOR_SCREENSHOT: ${{ runner.temp }}/lightsync-editor.png
         run: "$RUNNER_TEMP/lightsync-browser/bin/python Tests/browser-smoke.py"
+      - name: Record synthetic editor screenshot for review
+        # Test-only fictional show, before connecting Studio. No production data or credentials.
+        run: |
+          echo 'BEGIN_LIGHTSYNC_EDITOR_PNG'
+          base64 -w 76 "$RUNNER_TEMP/lightsync-editor.png"
+          echo 'END_LIGHTSYNC_EDITOR_PNG'
