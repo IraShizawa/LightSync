@@ -26,6 +26,47 @@ private struct ClockReply: Decodable {
     let sentAt, serverAt: Double
 }
 
+// Same monotonic clock and bounded correction as Server/public/show-clock.js.
+private struct ShowClock {
+    private struct Sample {
+        let receivedAt, rtt, offset: Double
+    }
+    private var samples: [Sample] = []
+    private var offset: Double?
+    private var lastLocal: Double?
+    private var lastEstimate: Double?
+    var sampleCount: Int { samples.count }
+
+    mutating func addSample(sentAt: Double, receivedAt: Double, serverAt: Double) {
+        guard sentAt.isFinite, receivedAt.isFinite, serverAt.isFinite else { return }
+        let rtt = receivedAt - sentAt
+        guard rtt >= 0, rtt < 2_000, receivedAt >= (samples.last?.receivedAt ?? -.infinity) else { return }
+        samples.append(Sample(receivedAt: receivedAt, rtt: rtt, offset: serverAt - (sentAt + receivedAt) / 2))
+        if samples.count > 10 { samples.removeFirst() }
+    }
+
+    mutating func estimate(localNow: Double, snapshotAt: Double, snapshotReceivedAt: Double) -> Double? {
+        guard localNow.isFinite, snapshotAt.isFinite, snapshotReceivedAt.isFinite else { return nil }
+        if let lastLocal, localNow <= lastLocal { return lastEstimate }
+        samples.removeAll { localNow - $0.receivedAt >= 8_000 }
+        // Most recent sample wins when RTT is tied.
+        let best = samples.reversed().min { $0.rtt < $1.rtt }
+        let target = best?.offset ?? snapshotAt - snapshotReceivedAt
+        let current: Double
+        if let offset, let lastLocal {
+            let step = 0.08 * (localNow - lastLocal)
+            current = offset + max(-step, min(step, target - offset))
+        } else {
+            current = target
+        }
+        offset = current
+        lastLocal = localNow
+        let result = max(lastEstimate ?? -.infinity, localNow + current)
+        lastEstimate = result
+        return result
+    }
+}
+
 @MainActor
 final class Session: ObservableObject {
     @Published var address = UserDefaults.standard.string(forKey: "address") ?? ""
@@ -45,13 +86,14 @@ final class Session: ObservableObject {
     private var pulse: Task<Void, Never>?
     private var foreground = true
     private var lastState = ContinuousClock.now
-    private var clockOffset: Double?
-    private var clockSamples: [(rtt: Double, offset: Double)] = []
+    private var clock = ShowClock()
+    private var snapshotReceived: Double?
     private var lastClockProbe: Double?
     private var uptimeMs: Double { ProcessInfo.processInfo.systemUptime * 1_000 }
 
     var serverNow: Double? {
-        clockOffset.map { uptimeMs + $0 }
+        guard let snapshot = state?.serverAt, let received = snapshotReceived else { return nil }
+        return clock.estimate(localNow: uptimeMs, snapshotAt: snapshot, snapshotReceivedAt: received)
     }
     var hasFreshState: Bool {
         state != nil && foreground && lastState.duration(to: .now) < .milliseconds(1100)
@@ -59,12 +101,8 @@ final class Session: ObservableObject {
 
     private func calibrate(_ reply: ClockReply) {
         let received = uptimeMs
-        let rtt = received - reply.sentAt
-        guard reply.type == "clock", reply.sentAt == lastClockProbe,
-              reply.serverAt.isFinite, rtt >= 0, rtt <= 2_000 else { return }
-        clockSamples.append((rtt, reply.serverAt - (reply.sentAt + rtt / 2)))
-        if clockSamples.count > 8 { clockSamples.removeFirst() }
-        clockOffset = clockSamples.min { $0.rtt < $1.rtt }?.offset
+        guard reply.type == "clock", reply.sentAt == lastClockProbe else { return }
+        clock.addSample(sentAt: reply.sentAt, receivedAt: received, serverAt: reply.serverAt)
     }
 
     private var base: URL?
@@ -158,8 +196,8 @@ final class Session: ObservableObject {
                 message = "サーバーに接続中…"
                 ws.resume()
                 lastState = .now
-                clockOffset = nil
-                clockSamples.removeAll()
+                clock = ShowClock()
+                snapshotReceived = nil
                 lastClockProbe = nil
                 pulse = Task {
                     while !Task.isCancelled, self.socket === ws {
@@ -175,8 +213,9 @@ final class Session: ObservableObject {
                             if self.isStudio && self.state != nil {
                                 try await self.send(["type": "ping"], to: ws)
                             } else if !self.isStudio, self.state?.serverAt != nil {
-                                let sentAt = self.uptimeMs
-                                let interval = self.clockSamples.count < 3 ? 300.0 : 2_000.0
+                                // The server accepts integer milliseconds, not fractional systemUptime.
+                                let sentAt = self.uptimeMs.rounded(.down)
+                                let interval = self.clock.sampleCount < 3 ? 300.0 : 800.0
                                 if sentAt - (self.lastClockProbe ?? -Double.infinity) >= interval {
                                     self.lastClockProbe = sentAt
                                     try await self.send(["type": "clock", "sentAt": sentAt], to: ws)
@@ -205,9 +244,7 @@ final class Session: ObservableObject {
                         }
                         if let current = try? JSONDecoder().decode(ShowState.self, from: data) {
                             lastState = .now
-                            if clockOffset == nil, let serverAt = current.serverAt, serverAt.isFinite {
-                                clockOffset = serverAt - uptimeMs
-                            }
+                            snapshotReceived = uptimeMs
                             if state == nil { message = "" }
                             state = current
                         } else if let clock = try? JSONDecoder().decode(ClockReply.self, from: data) {
