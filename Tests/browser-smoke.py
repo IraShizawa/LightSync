@@ -98,6 +98,8 @@ def test(browser, url, key, code):
     expect(studio.locator("[data-cue]")).to_have_count(2)
     if os.environ.get("LIGHTSYNC_EDITOR_SCREENSHOT"):
         studio.evaluate("window.scrollTo(0, 0)")
+        studio.evaluate("document.fonts.ready")
+        assert studio.locator("#preview-title").bounding_box()["y"] < 900, "Preview must be visible with the editor"
         studio.screenshot(path=os.environ["LIGHTSYNC_EDITOR_SCREENSHOT"], full_page=False, animations="disabled")
     studio.reload()
     expect(studio.locator("#event-name")).to_have_value("学生ライブ")

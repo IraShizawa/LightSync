@@ -33,6 +33,12 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/lightsync-browser"
           "$RUNNER_TEMP/lightsync-browser/bin/pip" install playwright==1.62.0
           google-chrome --version
+          # CI screenshots must actually render Japanese, not fallback boxes.
+          if [ -z "$(fc-list :lang=ja)" ]; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y fonts-noto-cjk
+          fi
+          test -n "$(fc-list :lang=ja)"
       - name: Rehearse using the runner's real Chrome browser
         env:
           LIGHTSYNC_EDITOR_SCREENSHOT: ${{ runner.temp }}/lightsync-editor.png

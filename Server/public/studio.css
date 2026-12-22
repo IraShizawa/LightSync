@@ -83,3 +83,20 @@ fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 .8rem;
 #plan-check{padding:.4rem .65rem;border-radius:.4rem;background:#202332;margin:.35rem 0}#plan-check[data-state=ready]{color:#a4f6d1}#plan-check[data-state=edit]{color:#ffe1ad}
 
 .quick-state{font-size:.8rem;color:var(--mint,#a4f6d1);font-variant-numeric:tabular-nums}
+
+/* Keep authoring, timeline and actual preview together at laptop resolution. */
+:root{font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans CJK JP","Yu Gothic",sans-serif}
+main{padding:clamp(.85rem,2.6vw,2.2rem)}
+.intro{margin-bottom:.4rem}.intro h1{font-size:clamp(1.5rem,2.4vw,2.15rem)}
+.intro p:last-of-type{margin:.35rem 0 .5rem}
+.steps{padding:.35rem 0;gap:.4rem}.steps span{padding:.3rem .55rem}
+.workspace{grid-template-areas:"program timeline preview" "program timeline inspector";grid-template-columns:minmax(12rem,.72fr) minmax(22rem,1.7fr) minmax(17rem,1fr);gap:.75rem}
+.program,.timeline-panel{align-self:start}.preview{align-self:start}.inspector{align-self:start}.workspace{grid-template-rows:max-content 1fr}
+.panel{padding:.85rem}.panel label{margin:.45rem 0}.timeline-panel .section-header{flex-wrap:wrap;gap:.55rem}
+.timeline-panel .section-header .actions{gap:.3rem}.timeline-panel .section-header button{font-size:.84rem;padding:.4rem .5rem}
+.timeline-panel .hint,.preview .hint{margin:.4rem 0}
+.timeline-panel .timeline-wrap{margin:.5rem 0}
+.stage{padding:.65rem;margin-bottom:.45rem}.seats div{min-height:4.6rem}.stage>span{padding:.25rem}
+.preview .actions button{flex:1}.inspector .hint{margin:.4rem 0}.timing{margin:.4rem 0}
+@media(max-width:64rem){.workspace{grid-template-areas:"program timeline" "preview timeline" "inspector inspector";grid-template-columns:minmax(12rem,.8fr) minmax(20rem,1.5fr)}}
+@media(max-width:45rem){.workspace{grid-template-areas:"program" "timeline" "preview" "inspector";grid-template-columns:minmax(0,1fr)}}
