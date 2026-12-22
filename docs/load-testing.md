@@ -38,3 +38,15 @@ LIGHTSYNC_MODE=scheduled LIGHTSYNC_CLIENTS=120 LIGHTSYNC_DURATION_SECONDS=7200 \
 | `657a49d` | [生データ](measurements/657a49d-loopback-60s.json)、Linux・Node.js 24、ループバック、客席120＋Studio 1、61.44秒 | 予約33回が全員に届き、同一の予約時刻を確認。受信までの最悪のp95は5.277 ms、最大受信差4.518 ms。主催者の定期送信を止めてから全員が消灯メッセージを受信するまで最大1163.929 ms。 |
 | 2時間の連続試験 | 最終結果が確認できない | 未検証。 |
 | 実機・会場Wi-Fi | 端末と会場が必要 | 未検証。 |
+
+## 長時間の試験結果を失わない運用
+
+標準のGitHub-hosted Linuxランナーを利用する、開発ブランチ限定の2時間試験を用意した。公開リポジトリの標準ランナーは[無料](https://docs.github.com/en/actions/concepts/billing-and-usage)なので、非公開リポジトリやforkではジョブを実行しない。大容量の成果物保存・外部サービス・本番配信をしない。ログには検証集計と模擬通信の生JSONだけを残す。ワークフローを初回pushしたときに開始する設計で、完了前のチェックポイントは合格ではない。
+
+ローカルでは、終了コード0を確認した後に次のコマンドで最終JSONと対象のコミットを照合する（対象変更をコミットしてから実行）。
+
+```sh
+node Tests/verify-soak.mjs lightsync-soak.json "$(git rev-parse HEAD)" 7200
+```
+
+CIでも120台・予約モード・指定時間・対象コミット・全員消灯結果が揃った場合のみ成功する。ネットワーク到着差と演奏／物理発光の同期誤差は別。

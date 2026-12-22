@@ -1,6 +1,6 @@
 // Exercise only the isolated local test server; never points at a deployed show.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { platform, arch } from "node:os";
 import { performance } from "node:perf_hooks";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -17,6 +17,15 @@ const audienceCount = integer("LIGHTSYNC_CLIENTS", 120, 100, 1000);
 const durationS = integer("LIGHTSYNC_DURATION_SECONDS", 15, 5, 7200);
 const timeoutMs = 6000;
 const scheduled = process.env.LIGHTSYNC_MODE === "scheduled";
+const cwd = new URL("../", import.meta.url);
+const git = args => {
+  try { return execFileSync("git", args, { cwd, encoding:"utf8", stdio:["ignore","pipe","ignore"] }).trim(); }
+  catch { return null; }
+};
+const revision = git(["rev-parse", "HEAD"]);
+const trackedStatus = git(["status","--porcelain","--untracked-files=no"]);
+const dirty = trackedStatus === null ? null : trackedStatus !== "";
+const startedAt = new Date().toISOString();
 
 async function until(test, label) {
   const deadline = performance.now() + timeoutMs;
@@ -144,7 +153,7 @@ try {
     if (scheduled) {
       const frames = audience.map(peer => peer.latest.frames[0]);
       assert.equal(new Set(frames.map(frame => frame.at)).size, 1, "all recipients must have the same scheduled epoch");
-      assert.ok(frames.every(frame => frame.at >= Date.now() - 1000), "scheduled epoch cannot be stale");
+      assert.ok(frames.every((frame, index) => frame.at >= audience[index].latest.serverAt - 1000), "scheduled epoch cannot be stale");
     }
     if (sequence === 0 || (scheduled && sequence % 60 === 0)) {
       const index = sequence % audienceCount;
@@ -162,15 +171,16 @@ try {
     await sleep(scheduled ? 1850 : 1300);
   }
   durations.cueExerciseMs = Number((performance.now() - exerciseStarted).toFixed(3));
-  await measure(audience, "manual-blackout", state => state.online && state.light === "off", () => send({type: "stop"}));
+  await measure(audience, "manual-blackout", state => state.online && state.mode === "idle" && state.light === "off" && state.frames?.length === 0, () => send({type: "stop"}));
   await sleep(1300);
   await measure(audience, "relight-before-timeout", state => state.online && state.light === "purple",
     () => send({type: "cue", color: "purple"}));
-  await measure(audience, "blackout-after-disabling-heartbeat", state => !state.online && state.light === "off",
+  await measure(audience, "blackout-after-disabling-heartbeat", state => !state.online && state.mode === "idle" && state.light === "off" && state.frames?.length === 0,
     () => clearInterval(beat));
 
   console.log(JSON.stringify({
     scenario: "local-loopback-websocket-simulation", mode: scheduled ? "scheduled" : "legacy",
+    revision, dirty, startedAt, completedAt: new Date().toISOString(),
     runtime: { node: process.version, platform: platform(), arch: arch() },
     audienceCount, studioCount: 1, requestedExerciseSeconds: durationS, durations, samples,
     summary: {
