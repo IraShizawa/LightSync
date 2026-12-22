@@ -5,7 +5,9 @@ on:
     branches: [feature/live-foundation]
     paths:
       - 'Server/**'
-      - 'Tests/browser-smoke.py'
+      - 'Tests/**'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/light-sync-browser.yml'
   workflow_dispatch:
 

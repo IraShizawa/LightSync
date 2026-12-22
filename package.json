@@ -14,5 +14,8 @@
   "dependencies": {
     "qrcode": "1.5.4",
     "ws": "8.23.0"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0"
   }
 }
