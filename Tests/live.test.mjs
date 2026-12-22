@@ -119,6 +119,7 @@ test("Studio route, LAN QR, elapsed cue snapshots, permissions and latched black
   const [sa, sb] = await Promise.all(stats);
   assert.deepEqual((await running).playback, { name:"検証用の曲", startsAt:sa.frames[0].at, durationMs:4000 });
   assert.equal("playback" in sa, false);
+  assert.equal("readyAt" in sa, false);
   assert.ok(sa.frames[0].at - sa.serverAt >= 700);
   assert.equal(sa.frames[0].at, sb.frames[0].at);
   assert.deepEqual(sa.frames.map(x => x.color), ["#abcdef"]);
@@ -143,6 +144,9 @@ test("Studio route, LAN QR, elapsed cue snapshots, permissions and latched black
   await b.wait(s => !s.online && s.mode === "blackout");
   const replacement = await join(t, server, "studio", "operator-new");
   assert.equal((await b.wait(s => s.online)).mode, "blackout");
+  const armed = replacement.wait(s => s.mode === "idle");
   replacement.send({ type:"arm" });
   assert.deepEqual((await b.wait(s => s.mode === "idle")).frames, []);
+  const ready = await armed;
+  assert.ok(ready.readyAt - ready.serverAt >= 1500);
 });

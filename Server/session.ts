@@ -75,6 +75,8 @@ export class Show {
     if (this.manualFrame && now >= Number(this.manualFrame.at) + Number(this.manualFrame.durationMs)) this.stop(now);
   }
 
+  readyAt() { return Number.isFinite(this.lastChange) ? this.lastChange + MIN_CUE_MS : 0; }
+
   playback() {
     if (!this.program) return null;
     return { name: this.activeName, startsAt: this.beganAt, durationMs: this.program.durationMs };

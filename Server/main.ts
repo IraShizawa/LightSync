@@ -75,7 +75,7 @@ function broadcast() {
   for (const [ws, peer] of peers) {
     send(ws, { type: "state", code, light: show.light, mode: show.mode, serverAt: now,
       connected, online: studio !== null, group: peer.group, frames: frames.get(peer.group),
-      ...(peer.role === "studio" ? { sectionCounts, playback: show.playback() } : {}) });
+      ...(peer.role === "studio" ? { sectionCounts, playback: show.playback(), readyAt: show.readyAt() } : {}) });
   }
 }
 sockets.on("connection", ws => {

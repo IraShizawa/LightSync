@@ -38,7 +38,11 @@ function render() {
   $("live-latency").textContent = Number.isFinite(colorWS) ? `往復 ${Math.round(colorWS)} ms（このStudioのみ）` : "往復時間を計測中";
   $("live-arm").hidden = !blackout;
   $("live-stop").disabled = blackout;
-  $("live-manual").disabled = blackout;
+  const wait = Math.max(0, (state.readyAt ?? 0) - state.serverAt);
+  const cooling = wait > 0;
+  $("live-ready").hidden = blackout || !cooling;
+  if (cooling) $("live-ready").textContent = `安全のため色の切替まであと ${(Math.ceil(wait / 100) / 10).toFixed(1)} 秒`;
+  $("live-manual").disabled = blackout || cooling;
   $("live-blackout").disabled = blackout;
   const current = currentSelection();
   const valid = normalizeProgram(current.song);
@@ -54,7 +58,7 @@ function render() {
       ? `開始待ち：${active.name || "曲名未設定"}`
       : `再生中：${active.name || "曲名未設定"} · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
   }
-  $("live-play").disabled = blackout || !valid;
+  $("live-play").disabled = blackout || cooling || !valid;
   const hint = valid ? `選択中：${index + 1}/${total}曲目 · ${current.eventName} / ${current.song.name}` :
     "曲に重なる演出がなく、各演出が1.6秒以上になるように調整してください。";
   if ($("live-program").textContent !== hint) $("live-program").textContent = hint;
