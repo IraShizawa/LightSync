@@ -8,3 +8,12 @@ h1{margin:0;font-size:clamp(31px,7vw,48px);line-height:1.36;letter-spacing:-.055
 @media(prefers-reduced-motion:reduce){#lamp{transition:none}}
 
 #lamp.scheduled{transition:none}select{font:inherit;color:var(--ink);background:#242230;border:1px solid var(--line);border-radius:6px;padding:7px}
+
+/* An opt-in light-first display, without sacrificing local blackout or a way
+   back. No fullscreen permission or browser-specific API is required. */
+.light-view main{max-width:none;padding:0;min-height:100svh}
+.light-view header,.light-view .event,.light-view .stage,.light-view .controls label,.light-view #level{display:none}
+.light-view #show{min-height:100svh}
+.light-view .controls{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));gap:8px;display:flex;flex-wrap:nowrap;padding:6px;border-radius:12px;background:#090911eb}
+.light-view .controls button{width:auto;flex:1;min-height:44px;padding:5px 7px;font-size:12px;background:#222131;color:#fff}
+.light-view #mute{font-weight:750;border-color:#b7a6ff}

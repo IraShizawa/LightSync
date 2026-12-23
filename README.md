@@ -35,3 +35,5 @@ Xcodeで `LightSync.xcodeproj` を開き、**LightSyncAudience**（客席）ま�
 - Chromeによる操作手順の回帰試験：Pythonの仮想環境に `playwright==1.62.0` を入れ、Chromeをインストールして `python Tests/browser-smoke.py` を実行します（必要なら `LIGHTSYNC_CHROME` にChrome実行ファイルのパスを指定）。公開リポジトリの標準GitHub runnerでも実行する設定です。試験はローカルのテスト用サーバーのみを使用し、実機・画面間の同期の証明ではありません。
 
 - ネイティブ公演ファイルの単体試験（MacまたはSwiftを導入したLinux）：`swiftc iOS/Studio/StudioPlan.swift Tests/native-plan-check.swift -o /tmp/lightsync-native-plan && /tmp/lightsync-native-plan`。Webと同じ時刻・安全条件、ファイル保存・復元・不正ファイル拒否を検証する。公開Ubuntu CIにも組み込む。SwiftUI/iOSアプリのビルドはXcodeが必要。
+
+観客用ブラウザでは、主催者接続後に「ライト表示」を押すと操作パネルを小さくして画面を光に使えます。「自分だけ消灯」と「操作を表示」は常に操作でき、通信断・主催者停止時には通常表示に戻ります。明るさ変更・退出は通常表示から行えます。

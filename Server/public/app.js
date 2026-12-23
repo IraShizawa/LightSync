@@ -3,7 +3,7 @@ import { ShowClock } from "./show-clock.js";
 const el = id => document.getElementById(id);
 const colors = { purple: "#9d83eb", mint: "#58b9a9" };
 let ws, retry, lease, clockTimer, active = false, state = null, muted = false, code = "";
-let received = 0, clock = new ShowClock(), raf = 0;
+let received = 0, clock = new ShowClock(), raf = 0, lightView = false;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const now = () => Math.round(performance.now());
 const room = new URLSearchParams(location.search);
@@ -25,7 +25,7 @@ function renderLamp() {
   const level = Number(el("level").value) / 100;
   lamp.classList.toggle("scheduled", Boolean(scheduled));
   lamp.classList.toggle("dark", !light || !level);
-  lamp.style.backgroundColor = light && level ? light : "#0b0c16";
+  lamp.style.backgroundColor = light && level ? light : lightView ? "#000000" : "#0b0c16";
   lamp.style.opacity = light && level ? level : 1;
   document.body.classList.toggle("lit", Boolean(light && level));
 }
@@ -34,7 +34,17 @@ function tick() {
   renderLamp();
   if (active && !document.hidden && state?.frames?.length) raf = requestAnimationFrame(tick);
 }
+function setLightView(value) {
+  lightView = Boolean(value && active && state?.online && state.mode !== "blackout");
+  document.body.classList.toggle("light-view", lightView);
+  el("light-view").setAttribute("aria-pressed", String(lightView));
+  el("light-view").textContent = lightView ? "操作を表示" : "ライト表示";
+  el("light-view").disabled = !active || !state?.online || state.mode === "blackout";
+  renderLamp();
+}
 function render() {
+  if (lightView && (!state?.online || state.mode === "blackout")) setLightView(false);
+  else el("light-view").disabled = !active || !state?.online || state.mode === "blackout";
   renderLamp();
   if (!raf && state?.frames?.length && !document.hidden) raf = requestAnimationFrame(tick);
   el("mute").textContent = muted ? "点灯への参加を再開" : "自分だけ消灯";
@@ -102,6 +112,12 @@ el("mute").onclick = () => {
   muted = !muted; sessionStorage.setItem("mute-" + code, muted ? "yes" : "no"); render();
 };
 el("level").oninput = render;
+el("light-view").onclick = () => setLightView(!lightView);
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && lightView) {
+    setLightView(false); el("light-view").focus();
+  }
+});
 document.addEventListener("visibilitychange", () => { if (document.hidden) disconnect(); else connect(); });
 window.addEventListener("pagehide", disconnect);
 window.addEventListener("pageshow", event => { if (event.persisted) connect(); });

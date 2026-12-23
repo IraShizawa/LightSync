@@ -26,7 +26,11 @@
         <h1 id="title" aria-live="polite"></h1>
         <p id="detail" role="status"></p>
       </div>
-      <div class="controls"><label for="level">光の明るさ</label><input type="range" id="level" min="0" max="100" value="60"><button id="mute">自分だけ消灯</button></div>
+      <div class="controls">
+        <label for="level">光の明るさ</label><input type="range" id="level" min="0" max="100" value="60">
+        <button id="light-view" type="button" aria-pressed="false">ライト表示</button>
+        <button id="mute" type="button">自分だけ消灯</button>
+      </div>
     </section>
   </main>
 </body>
