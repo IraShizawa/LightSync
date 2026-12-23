@@ -1,0 +1,778 @@
+{
+  "plan": {
+    "version": 1,
+    "activeEventId": "show",
+    "events": [
+      {
+        "id": "show",
+        "name": "テスト公演",
+        "activeSongId": "valid",
+        "songs": [
+          {
+            "id": "valid",
+            "name": "並行エリアと拍の丸め",
+            "bpm": 173,
+            "cues": [
+              {
+                "id": "c3",
+                "beat": 8.25,
+                "length": 8.25,
+                "effect": "fade-out",
+                "color": "#8664df",
+                "secondary": "#42caae",
+                "level": 0.45,
+                "target": "all"
+              },
+              {
+                "id": "c1",
+                "beat": 0,
+                "length": 8.25,
+                "effect": "gradient",
+                "color": "#8664df",
+                "secondary": "#42caae",
+                "level": 0.45,
+                "target": "A"
+              },
+              {
+                "id": "c2",
+                "beat": 0,
+                "length": 8.25,
+                "effect": "wave",
+                "color": "#8664df",
+                "secondary": "#42caae",
+                "level": 0.45,
+                "target": "B"
+              }
+            ]
+          },
+          {
+            "id": "overlap",
+            "name": "同一エリア重複",
+            "bpm": 120,
+            "cues": [
+              {
+                "id": "c1",
+                "beat": 0,
+                "length": 8,
+                "effect": "gradient",
+                "color": "#8664df",
+                "secondary": "#42caae",
+                "level": 0.45,
+                "target": "all"
+              },
+              {
+                "id": "c2",
+                "beat": 4,
+                "length": 8,
+                "effect": "gradient",
+                "color": "#8664df",
+                "secondary": "#42caae",
+                "level": 0.45,
+                "target": "B"
+              }
+            ]
+          },
+          {
+            "id": "short",
+            "name": "短すぎる演出",
+            "bpm": 240,
+            "cues": [
+              {
+                "id": "c1",
+                "beat": 0,
+                "length": 4,
+                "effect": "gradient",
+                "color": "#8664df",
+                "secondary": "#42caae",
+                "level": 0.45,
+                "target": "all"
+              }
+            ]
+          },
+          {
+            "id": "empty",
+            "name": "空の曲",
+            "bpm": 120,
+            "cues": []
+          },
+          {
+            "id": "minimum",
+            "name": "1600ms境界",
+            "bpm": 150,
+            "cues": [
+              {
+                "id": "c1",
+                "beat": 0,
+                "length": 4,
+                "effect": "solid",
+                "color": "#8664df",
+                "secondary": "#42caae",
+                "level": 0.45,
+                "target": "all"
+              },
+              {
+                "id": "c2",
+                "beat": 4,
+                "length": 4,
+                "effect": "pulse",
+                "color": "#8664df",
+                "secondary": "#42caae",
+                "level": 0.45,
+                "target": "all"
+              },
+              {
+                "id": "c3",
+                "beat": 8,
+                "length": 4,
+                "effect": "blackout",
+                "color": "#8664df",
+                "secondary": "#42caae",
+                "level": 0.45,
+                "target": "all"
+              }
+            ]
+          },
+          {
+            "id": "longgap",
+            "name": "曲の末尾付近の演出",
+            "bpm": 40,
+            "cues": [
+              {
+                "id": "c1",
+                "beat": 2044,
+                "length": 4,
+                "effect": "fade-in",
+                "color": "#8664df",
+                "secondary": "#42caae",
+                "level": 0.45,
+                "target": "all"
+              }
+            ]
+          },
+          {
+            "id": "mingap",
+            "name": "同じエリアで隣接・別エリアで並行",
+            "bpm": 120,
+            "cues": [
+              {
+                "id": "c1",
+                "beat": 0,
+                "length": 4,
+                "effect": "wave",
+                "color": "#8664df",
+                "secondary": "#42caae",
+                "level": 0.45,
+                "target": "A"
+              },
+              {
+                "id": "c2",
+                "beat": 2,
+                "length": 4,
+                "effect": "pulse",
+                "color": "#8664df",
+                "secondary": "#42caae",
+                "level": 0.45,
+                "target": "C"
+              },
+              {
+                "id": "c3",
+                "beat": 4,
+                "length": 4,
+                "effect": "solid",
+                "color": "#8664df",
+                "secondary": "#42caae",
+                "level": 0.45,
+                "target": "A"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "expected": [
+    {
+      "version": 1,
+      "name": "並行エリアと拍の丸め",
+      "bpm": 173,
+      "durationMs": 5723,
+      "cues": [
+        {
+          "startMs": 0,
+          "durationMs": 2861,
+          "effect": "gradient",
+          "color": "#8664df",
+          "secondary": "#42caae",
+          "level": 0.45,
+          "target": "A"
+        },
+        {
+          "startMs": 0,
+          "durationMs": 2861,
+          "effect": "wave",
+          "color": "#8664df",
+          "secondary": "#42caae",
+          "level": 0.45,
+          "target": "B"
+        },
+        {
+          "startMs": 2861,
+          "durationMs": 2862,
+          "effect": "fade-out",
+          "color": "#8664df",
+          "secondary": "#42caae",
+          "level": 0.45,
+          "target": "all"
+        }
+      ]
+    },
+    null,
+    null,
+    null,
+    {
+      "version": 1,
+      "name": "1600ms境界",
+      "bpm": 150,
+      "durationMs": 4800,
+      "cues": [
+        {
+          "startMs": 0,
+          "durationMs": 1600,
+          "effect": "solid",
+          "color": "#8664df",
+          "secondary": "#42caae",
+          "level": 0.45,
+          "target": "all"
+        },
+        {
+          "startMs": 1600,
+          "durationMs": 1600,
+          "effect": "pulse",
+          "color": "#8664df",
+          "secondary": "#42caae",
+          "level": 0.45,
+          "target": "all"
+        },
+        {
+          "startMs": 3200,
+          "durationMs": 1600,
+          "effect": "blackout",
+          "color": "#8664df",
+          "secondary": "#42caae",
+          "level": 0.45,
+          "target": "all"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "name": "曲の末尾付近の演出",
+      "bpm": 40,
+      "durationMs": 3072000,
+      "cues": [
+        {
+          "startMs": 3066000,
+          "durationMs": 6000,
+          "effect": "fade-in",
+          "color": "#8664df",
+          "secondary": "#42caae",
+          "level": 0.45,
+          "target": "all"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "name": "同じエリアで隣接・別エリアで並行",
+      "bpm": 120,
+      "durationMs": 4000,
+      "cues": [
+        {
+          "startMs": 0,
+          "durationMs": 2000,
+          "effect": "wave",
+          "color": "#8664df",
+          "secondary": "#42caae",
+          "level": 0.45,
+          "target": "A"
+        },
+        {
+          "startMs": 1000,
+          "durationMs": 2000,
+          "effect": "pulse",
+          "color": "#8664df",
+          "secondary": "#42caae",
+          "level": 0.45,
+          "target": "C"
+        },
+        {
+          "startMs": 2000,
+          "durationMs": 2000,
+          "effect": "solid",
+          "color": "#8664df",
+          "secondary": "#42caae",
+          "level": 0.45,
+          "target": "A"
+        }
+      ]
+    }
+  ],
+  "invalidPlans": {
+    "unknownEffect": {
+      "version": 1,
+      "activeEventId": "show",
+      "events": [
+        {
+          "id": "show",
+          "name": "テスト公演",
+          "activeSongId": "valid",
+          "songs": [
+            {
+              "id": "valid",
+              "name": "並行エリアと拍の丸め",
+              "bpm": 173,
+              "cues": [
+                {
+                  "id": "c3",
+                  "beat": 8.25,
+                  "length": 8.25,
+                  "effect": "constructor",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "all"
+                },
+                {
+                  "id": "c1",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "gradient",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "A"
+                },
+                {
+                  "id": "c2",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "wave",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "B"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "unsupportedTarget": {
+      "version": 1,
+      "activeEventId": "show",
+      "events": [
+        {
+          "id": "show",
+          "name": "テスト公演",
+          "activeSongId": "valid",
+          "songs": [
+            {
+              "id": "valid",
+              "name": "並行エリアと拍の丸め",
+              "bpm": 173,
+              "cues": [
+                {
+                  "id": "c3",
+                  "beat": 8.25,
+                  "length": 8.25,
+                  "effect": "fade-out",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "Z"
+                },
+                {
+                  "id": "c1",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "gradient",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "A"
+                },
+                {
+                  "id": "c2",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "wave",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "B"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "duplicateCue": {
+      "version": 1,
+      "activeEventId": "show",
+      "events": [
+        {
+          "id": "show",
+          "name": "テスト公演",
+          "activeSongId": "valid",
+          "songs": [
+            {
+              "id": "valid",
+              "name": "並行エリアと拍の丸め",
+              "bpm": 173,
+              "cues": [
+                {
+                  "id": "c3",
+                  "beat": 8.25,
+                  "length": 8.25,
+                  "effect": "fade-out",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "all"
+                },
+                {
+                  "id": "c3",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "gradient",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "A"
+                },
+                {
+                  "id": "c2",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "wave",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "B"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "fractionalBPM": {
+      "version": 1,
+      "activeEventId": "show",
+      "events": [
+        {
+          "id": "show",
+          "name": "テスト公演",
+          "activeSongId": "valid",
+          "songs": [
+            {
+              "id": "valid",
+              "name": "並行エリアと拍の丸め",
+              "bpm": 120.5,
+              "cues": [
+                {
+                  "id": "c3",
+                  "beat": 8.25,
+                  "length": 8.25,
+                  "effect": "fade-out",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "all"
+                },
+                {
+                  "id": "c1",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "gradient",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "A"
+                },
+                {
+                  "id": "c2",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "wave",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "B"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "nonQuarterBeat": {
+      "version": 1,
+      "activeEventId": "show",
+      "events": [
+        {
+          "id": "show",
+          "name": "テスト公演",
+          "activeSongId": "valid",
+          "songs": [
+            {
+              "id": "valid",
+              "name": "並行エリアと拍の丸め",
+              "bpm": 173,
+              "cues": [
+                {
+                  "id": "c3",
+                  "beat": 8.125,
+                  "length": 8.25,
+                  "effect": "fade-out",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "all"
+                },
+                {
+                  "id": "c1",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "gradient",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "A"
+                },
+                {
+                  "id": "c2",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "wave",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "B"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "malformedColor": {
+      "version": 1,
+      "activeEventId": "show",
+      "events": [
+        {
+          "id": "show",
+          "name": "テスト公演",
+          "activeSongId": "valid",
+          "songs": [
+            {
+              "id": "valid",
+              "name": "並行エリアと拍の丸め",
+              "bpm": 173,
+              "cues": [
+                {
+                  "id": "c3",
+                  "beat": 8.25,
+                  "length": 8.25,
+                  "effect": "fade-out",
+                  "color": "#xyzxyz",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "all"
+                },
+                {
+                  "id": "c1",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "gradient",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "A"
+                },
+                {
+                  "id": "c2",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "wave",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "B"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "outOfBoundsLevel": {
+      "version": 1,
+      "activeEventId": "show",
+      "events": [
+        {
+          "id": "show",
+          "name": "テスト公演",
+          "activeSongId": "valid",
+          "songs": [
+            {
+              "id": "valid",
+              "name": "並行エリアと拍の丸め",
+              "bpm": 173,
+              "cues": [
+                {
+                  "id": "c3",
+                  "beat": 8.25,
+                  "length": 8.25,
+                  "effect": "fade-out",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 1.01,
+                  "target": "all"
+                },
+                {
+                  "id": "c1",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "gradient",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "A"
+                },
+                {
+                  "id": "c2",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "wave",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "B"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "duplicateEvent": {
+      "version": 1,
+      "activeEventId": "show",
+      "events": [
+        {
+          "id": "show",
+          "name": "テスト公演",
+          "activeSongId": "valid",
+          "songs": [
+            {
+              "id": "valid",
+              "name": "並行エリアと拍の丸め",
+              "bpm": 173,
+              "cues": [
+                {
+                  "id": "c3",
+                  "beat": 8.25,
+                  "length": 8.25,
+                  "effect": "fade-out",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "all"
+                },
+                {
+                  "id": "c1",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "gradient",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "A"
+                },
+                {
+                  "id": "c2",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "wave",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "B"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "show",
+          "name": "テスト公演",
+          "activeSongId": "valid",
+          "songs": [
+            {
+              "id": "valid",
+              "name": "並行エリアと拍の丸め",
+              "bpm": 173,
+              "cues": [
+                {
+                  "id": "c3",
+                  "beat": 8.25,
+                  "length": 8.25,
+                  "effect": "fade-out",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "all"
+                },
+                {
+                  "id": "c1",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "gradient",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "A"
+                },
+                {
+                  "id": "c2",
+                  "beat": 0,
+                  "length": 8.25,
+                  "effect": "wave",
+                  "color": "#8664df",
+                  "secondary": "#42caae",
+                  "level": 0.45,
+                  "target": "B"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "emptyEvent": {
+      "version": 1,
+      "activeEventId": "show",
+      "events": [
+        {
+          "id": "show",
+          "name": "テスト公演",
+          "activeSongId": "valid",
+          "songs": []
+        }
+      ]
+    }
+  }
+}

@@ -106,3 +106,17 @@ test('tap tempo requires four actual taps, rejects double taps, and uses recent 
   [0,1500,3000,4500].forEach(t => tempo.tap(t));
   assert.equal(tempo.result().bpm, 40);
 });
+
+test('shared native playback fixture matches the browser timing and server acceptance', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { normalizeProgram } = await import('../Server/public/live-engine.js');
+  const fixture = JSON.parse(await readFile(new URL('./fixtures/studio-plan-cross-platform.json', import.meta.url), 'utf8'));
+  const songs = readPlan(fixture.plan).events[0].songs;
+  assert.deepEqual(songs.map(song => {
+    const program = compileSong(song);
+    return normalizeProgram(program) ? program : null;
+  }), fixture.expected);
+  for (const [name, invalid] of Object.entries(fixture.invalidPlans)) {
+    assert.throws(() => readPlan(invalid), undefined, name);
+  }
+});

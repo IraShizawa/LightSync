@@ -6,6 +6,7 @@ on:
     paths:
       - 'Server/**'
       - 'Tests/**'
+      - 'iOS/Studio/StudioPlan.swift'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/light-sync-browser.yml'
@@ -30,6 +31,11 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: npm test
+      - name: Check native plan decoding and wire parity with Web
+        run: |
+          swiftc --version
+          swiftc iOS/Studio/StudioPlan.swift Tests/native-plan-check.swift -o "$RUNNER_TEMP/lightsync-native-plan"
+          "$RUNNER_TEMP/lightsync-native-plan"
       - name: Install isolated browser test dependency
         run: |
           python3 -m venv "$RUNNER_TEMP/lightsync-browser"

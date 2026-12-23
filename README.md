@@ -23,7 +23,7 @@ Studioキーは観客に共有しません。ゲストWi-Fiで端末間の通信
 
 ## iPhoneアプリ
 
-Xcodeで `LightSync.xcodeproj` を開き、**LightSyncAudience**（客席）または **LightSyncStudio**（主催者・任意の色と明るさの手動配信、緊急消灯）を選びます。タイムライン作成と自動再生はMacのブラウザ版Studioを使います。色を選んだだけでは客席に配信されません。緊急消灯は明示的に解除するまで点灯を拒否します。実機では署名のTeamを指定し、ローカルネットワークへのアクセスを許可します。観客用アプリには参加リンクを貼り付けるか、サーバーURLと6桁コード・エリアを指定します。ネイティブStudioとブラウザ版Studioは同時には接続できません。
+Xcodeで `LightSync.xcodeproj` を開き、**LightSyncAudience**（客席）または **LightSyncStudio**（主催者・手動配信、自動再生、緊急消灯）を選びます。タイムライン作成はMacのブラウザ版Studioを使います。iPhoneのStudioで自動再生するには、Macから公演をJSONに書き出して接続前に「公演ファイルを読み込む」を選びます。ファイルを読み込んだだけでは配信しません。公演・曲選択から「選んだ曲を客席に再生」を押すと配信します。4 MB以下のv1ファイルに対応し、端末内に保存されます。色を選んだだけでは客席に配信されません。緊急消灯は明示的に解除するまで点灯を拒否します。実機では署名のTeamを指定し、ローカルネットワークへのアクセスを許可します。観客用アプリには参加リンクを貼り付けるか、サーバーURLと6桁コード・エリアを指定します。ネイティブStudioとブラウザ版Studioは同時には接続できません。
 
 ## 運用と検証
 
@@ -33,3 +33,5 @@ Xcodeで `LightSync.xcodeproj` を開き、**LightSyncAudience**（客席）ま�
 - `npm test` でプラン保存形式・時刻・制限・権限・通信断・複数接続の復帰をチェックできます。`LIGHTSYNC_MODE=scheduled LIGHTSYNC_DURATION_SECONDS=60 node Tests/run-load.mjs` で観客120接続をシミュレーションします。
 
 - Chromeによる操作手順の回帰試験：Pythonの仮想環境に `playwright==1.62.0` を入れ、Chromeをインストールして `python Tests/browser-smoke.py` を実行します（必要なら `LIGHTSYNC_CHROME` にChrome実行ファイルのパスを指定）。公開リポジトリの標準GitHub runnerでも実行する設定です。試験はローカルのテスト用サーバーのみを使用し、実機・画面間の同期の証明ではありません。
+
+- ネイティブ公演ファイルの単体試験（MacまたはSwiftを導入したLinux）：`swiftc iOS/Studio/StudioPlan.swift Tests/native-plan-check.swift -o /tmp/lightsync-native-plan && /tmp/lightsync-native-plan`。Webと同じ時刻・安全条件、ファイル保存・復元・不正ファイル拒否を検証する。公開Ubuntu CIにも組み込む。SwiftUI/iOSアプリのビルドはXcodeが必要。

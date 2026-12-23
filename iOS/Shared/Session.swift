@@ -16,6 +16,12 @@ struct ShowState: Decodable {
     let readyAt: Double?
     let sectionCounts: [String: Int]?
     let frames: [ShowFrame]?
+    let playback: ShowPlayback?
+}
+
+struct ShowPlayback: Decodable {
+    let name: String
+    let startsAt, durationMs: Double
 }
 
 struct ShowFrame: Decodable {
@@ -162,7 +168,7 @@ final class Session: ObservableObject {
         else if !foreground { halt() }
     }
 
-    func action(_ type: String, color: String? = nil, level: Double? = nil) {
+    func action(_ type: String, color: String? = nil, level: Double? = nil, program: [String: Any]? = nil) {
         guard let socket, isStudio, let state else { return }
         var data: [String: Any] = ["type": type]
         switch type {
@@ -172,6 +178,10 @@ final class Session: ObservableObject {
                   let color, let level, level.isFinite, (0...1).contains(level) else { return }
             data["color"] = color
             data["level"] = level
+        case "play":
+            guard hasFreshState, state.mode != "blackout", let now = state.serverAt,
+                  let ready = state.readyAt, now >= ready, let program else { return }
+            data["program"] = program
         case "arm":
             guard hasFreshState, state.mode == "blackout" else { return }
         case "stop", "blackout": break

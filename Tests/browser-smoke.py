@@ -3,6 +3,7 @@
 Requires Python Playwright and a Chromium or Chrome executable. No external site,
 credentials, device emulation claims, or screen-to-screen timing measurements.
 """
+import json
 import os
 import re
 import shutil
@@ -159,6 +160,39 @@ def test(browser, url, key, code):
     expect(studio.locator("#event-name")).to_have_value("学生ライブ")
     expect(studio.locator("#song-name")).to_have_value("2曲目")
     expect(studio.locator("[data-cue]")).to_have_count(2)
+    # Download/restore the real portable show file; invalid and cancelled
+    # imports must leave the existing show intact.
+    with studio.expect_download() as result:
+        studio.locator("#export").click()
+    download = result.value
+    assert download.suggested_filename == "lightsync-studio.json"
+    exported = download.path().read_bytes()
+    plan = json.loads(exported)
+    assert set(plan) == {"version", "events", "activeEventId"}
+    assert plan["version"] == 1 and len(exported) <= 4_000_000
+    assert [s["name"] for s in plan["events"][0]["songs"]] == ["1曲目", "2曲目"]
+    assert key.encode() not in exported
+    def import_file(payload):
+        studio.locator("#import-file").set_input_files({
+            "name": "lightsync-studio.json", "mimeType": "application/json", "buffer": payload
+        })
+    studio.locator("#event-name").fill("別の公演")
+    studio.locator("#event-name").press("Tab")
+    invalid = json.loads(exported)
+    invalid["events"][0]["songs"][0]["cues"][0]["target"] = "Z"
+    import_file(json.dumps(invalid).encode())
+    expect(studio.locator("#error")).to_be_visible()
+    expect(studio.locator("#event-name")).to_have_value("別の公演")
+    studio.once("dialog", lambda dialog: dialog.dismiss())
+    import_file(exported)
+    expect(studio.locator("#event-name")).to_have_value("別の公演")
+    studio.once("dialog", lambda dialog: dialog.accept())
+    import_file(exported)
+    expect(studio.locator("#event-name")).to_have_value("学生ライブ")
+    expect(studio.locator("#song-name")).to_have_value("2曲目")
+    studio.reload()
+    expect(studio.locator("#event-name")).to_have_value("学生ライブ")
+    expect(studio.locator("[data-cue]")).to_have_count(2)
     studio.locator("#studio-key").fill(key)
     studio.locator("#live-connect").click()
     expect(studio.locator("#live-panel")).to_be_visible()
@@ -211,7 +245,7 @@ def test(browser, url, key, code):
     # This checks CSS viewport overflow, not UI quality on physical devices.
     for page in (studio, guest):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "Horizontal page overflow"
-    print("PASS: real Chromium authoring, offline preview, persistence, group QR/link, scheduled light, setlist separation, mute, emergency latch, reconnect and disconnect.")
+    print("PASS: real Chromium authoring, offline preview, persistence, JSON export/import and rejection, group QR/link, scheduled light, setlist separation, mute, emergency latch, reconnect and disconnect.")
     guest_context.close()
     studio_context.close()
 
