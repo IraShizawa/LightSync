@@ -1,0 +1,45 @@
+name: LightSync iOS builds
+
+on:
+  push:
+    branches: [feature/live-foundation]
+    paths:
+      - 'iOS/**'
+      - 'LightSync.xcodeproj/**'
+      - 'Tests/native-plan-check.swift'
+      - 'Tests/fixtures/studio-plan-cross-platform.json'
+      - '.github/workflows/light-sync-ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator-builds:
+    # Standard public runner only. Never sign, distribute, or upload artifacts.
+    if: github.event.repository.private == false && github.repository == 'IraShizawa/LightSync' && github.ref == 'refs/heads/feature/live-foundation'
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          persist-credentials: false
+      - name: Record Xcode and SDK
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+          swiftc --version
+      - name: Test native show file model
+        run: |
+          swiftc iOS/Studio/StudioPlan.swift Tests/native-plan-check.swift -o "$RUNNER_TEMP/lightsync-native-plan"
+          "$RUNNER_TEMP/lightsync-native-plan"
+      - name: Build Studio for iOS Simulator
+        run: |
+          xcodebuild -project LightSync.xcodeproj -scheme LightSyncStudio -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/studio-build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Build Audience for iOS Simulator
+        run: |
+          xcodebuild -project LightSync.xcodeproj -scheme LightSyncAudience -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/audience-build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build

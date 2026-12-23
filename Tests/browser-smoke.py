@@ -257,8 +257,13 @@ def test(browser, url, key, code):
     expect(studio.locator("#live-state")).to_contain_text("客席 0 台")
     guest.get_by_role("button", name="参加する").click()
     expect(guest.locator("body")).to_have_class(re.compile(r"\blit\b"))
+    guest.locator("#light-view").click()
+    expect(guest.locator("#light-view")).to_have_attribute("aria-pressed", "true")
     studio.locator("#live-disconnect").click()
     expect(guest.locator("#lamp")).to_have_class(re.compile(r"\bdark\b"))
+    expect(guest.locator("#light-view")).to_have_attribute("aria-pressed", "false")
+    expect(guest.locator("#exit")).to_be_visible()
+    expect(guest.locator("#light-view")).to_be_disabled()
     assert not errors, f"Browser script errors: {errors}"
     # This checks CSS viewport overflow, not UI quality on physical devices.
     for page in (studio, guest):
