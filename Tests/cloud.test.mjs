@@ -109,6 +109,9 @@ test("real HTTPS and WSS reverse proxy: private origin/credentials, guest cap, s
   assert.deepEqual(JSON.parse(config.body),{origins:[origin],mode:"cloud"});
   assert.match(config.headers["strict-transport-security"],/max-age/);
   assert.equal((await get("/studio.html")).status,200);
+  const retryScript=await get("/reconnect.js");
+  assert.equal(retryScript.status,200);
+  assert.match(retryScript.body,/class AudienceReconnect/);
   assert.equal((await get("/healthz")).body,"ok");
   assert.equal((await get("/",{Host:"127.0.0.1:1"})).status,421);
   const qr="/invite.svg?"+new URLSearchParams({base:origin,group:"B"});

@@ -213,6 +213,7 @@ final class Session: ObservableObject {
         guard let url = route.url else { return }
         loop = Task { [weak self] in
             guard let self else { return }
+            var reconnect = AudienceReconnect()
             while !Task.isCancelled {
                 let ws = URLSession.shared.webSocketTask(with: url)
                 socket = ws
@@ -268,6 +269,7 @@ final class Session: ObservableObject {
                         if let current = try? JSONDecoder().decode(ShowState.self, from: data) {
                             lastState = .now
                             snapshotReceived = uptimeMs
+                            if !isStudio { reconnect.received(at: uptimeMs) }
                             if state == nil { message = "" }
                             state = current
                         } else if let clock = try? JSONDecoder().decode(ClockReply.self, from: data) {
@@ -285,7 +287,8 @@ final class Session: ObservableObject {
                     return
                 }
                 message = "接続が切れました。再接続中…"
-                try? await Task.sleep(for: .milliseconds(800))
+                let delay = isStudio ? 800 : reconnect.nextDelay()
+                try? await Task.sleep(for: .milliseconds(delay))
             }
         }
     }

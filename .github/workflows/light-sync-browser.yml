@@ -8,6 +8,7 @@ on:
       - 'Tests/**'
       - 'iOS/Studio/StudioPlan.swift'
       - 'iOS/Audience/AudienceLight.swift'
+      - 'iOS/Shared/AudienceReconnect.swift'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/light-sync-browser.yml'
@@ -42,6 +43,10 @@ jobs:
           swiftc iOS/Audience/AudienceLight.swift Tests/native-light-check.swift -o "$RUNNER_TEMP/lightsync-native-light"
           node Tests/native-light-fixture.mjs > "$RUNNER_TEMP/lightsync-light-cases.json"
           "$RUNNER_TEMP/lightsync-native-light" < "$RUNNER_TEMP/lightsync-light-cases.json"
+      - name: Check native retry policy
+        run: |
+          swiftc iOS/Shared/AudienceReconnect.swift Tests/native-reconnect-check.swift -o "$RUNNER_TEMP/lightsync-native-reconnect"
+          "$RUNNER_TEMP/lightsync-native-reconnect"
       - name: Install isolated browser test dependency
         run: |
           python3 -m venv "$RUNNER_TEMP/lightsync-browser"

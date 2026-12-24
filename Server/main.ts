@@ -26,7 +26,7 @@ let studioSeen = 0;
 const files = new Map([["/", ["index.html", "text/html"]], ["/app.js", ["app.js", "text/javascript"]], ["/style.css", ["style.css", "text/css"]]]);
 for (const [name, mime] of [
   ["studio.html", "text/html"], ["studio.css", "text/css"], ["studio.js", "text/javascript"],
-  ["show-plan.js", "text/javascript"], ["studio-live.js", "text/javascript"], ["live-engine.js", "text/javascript"], ["show-clock.js", "text/javascript"]
+  ["show-plan.js", "text/javascript"], ["studio-live.js", "text/javascript"], ["live-engine.js", "text/javascript"], ["show-clock.js", "text/javascript"], ["reconnect.js", "text/javascript"]
 ]) files.set("/" + name, [name, mime]);
 const origins: string[] = [];
 const cache = new Map<string, string>();

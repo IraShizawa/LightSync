@@ -8,6 +8,7 @@ on:
       - 'LightSync.xcodeproj/**'
       - 'Tests/native-plan-check.swift'
       - 'Tests/native-light-check.swift'
+      - 'Tests/native-reconnect-check.swift'
       - 'Tests/native-light-fixture.mjs'
       - 'Server/public/live-engine.js'
       - 'Tests/fixtures/studio-plan-cross-platform.json'
@@ -45,6 +46,10 @@ jobs:
           swiftc iOS/Audience/AudienceLight.swift Tests/native-light-check.swift -o "$RUNNER_TEMP/lightsync-native-light"
           node Tests/native-light-fixture.mjs > "$RUNNER_TEMP/lightsync-light-cases.json"
           "$RUNNER_TEMP/lightsync-native-light" < "$RUNNER_TEMP/lightsync-light-cases.json"
+      - name: Check native retry policy
+        run: |
+          swiftc iOS/Shared/AudienceReconnect.swift Tests/native-reconnect-check.swift -o "$RUNNER_TEMP/lightsync-native-reconnect"
+          "$RUNNER_TEMP/lightsync-native-reconnect"
       - name: Build Studio for iOS Simulator
         run: |
           xcodebuild -project LightSync.xcodeproj -scheme LightSyncStudio -sdk iphonesimulator \

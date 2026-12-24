@@ -12,6 +12,7 @@ import { randomBytes } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { WebSocket } from "ws";
 import { ShowClock } from "../Server/public/show-clock.js";
+import { AudienceReconnect } from "../Server/public/reconnect.js";
 
 const count = Number(process.env.LIGHTSYNC_CLIENTS ?? 120);
 assert.ok(Number.isInteger(count) && count >= 4 && count <= 160);
@@ -173,9 +174,27 @@ try {
   await until(()=>audience.every(p=>p.blackout!==null&&p.latest.frames.length===0),"all emergency blackout received");
   const blackout=stats(audience.map(p=>p.blackout-stopped));
   host.ws.close();await until(()=>audience.every(p=>!p.latest.online&&p.latest.mode==="blackout"),"host disconnect stays dark");
+  // Simultaneously drop guest sockets after verifying blackout. Use the actual Web policy
+  // with evenly spaced deterministic draws to make this local cohort experiment reproducible.
+  const cohort=audience.slice();
+  cohort.forEach(p=>p.ws.close());
+  await until(()=>cohort.every(p=>p.closed),"cohort disconnected");
+  const batchStart=stamp(), attemptTimes=[], plannedDelays=[];
+  await Promise.all(cohort.map(async (p,i)=>{
+    const delay=new AudienceReconnect().nextDelay(i/(count-1));
+    plannedDelays.push(delay);
+    await sleep(delay);
+    attemptTimes.push(stamp()-batchStart);
+    audience[i]=connect(p.index);
+  }));
+  await until(()=>audience.every(p=>p.latest?.connected===count&&!p.latest.online&&p.latest.frames.length===0),
+    "all guests rejoined in darkness");
+  const cohortRecovery={clients:count,plannedFirstRetryMs:[Math.min(...plannedDelays),Math.max(...plannedDelays)],
+    actualAttemptSpanMs:rounded(Math.max(...attemptTimes)-Math.min(...attemptTimes)),
+    allRejoinedDarkMs:rounded(stamp()-batchStart)};
   console.log(JSON.stringify({scenario:"local-verified-WSS-with-emulated-application-delay",revision,dirty,start,end:new Date().toISOString(),
     runtime:{node:process.version,platform:platform(),arch:arch()},count,studioCount:1,profiles,jitterMs:6,
-    readyMs:rounded(ready),cues:results,rejoinMs:rounded(rejoin),modeledOutageLeaseMs:rounded(lease),emergencyReceiptMs:blackout,
+    readyMs:rounded(ready),cues:results,rejoinMs:rounded(rejoin),modeledOutageLeaseMs:rounded(lease),emergencyReceiptMs:blackout,cohortRecovery,
     scope:"One host/Node process for virtual clients, separate real local server and verified TLS TCP reverse proxy; delay injected at application message boundaries, not Internet or radio. Clock estimates use actual ShowClock, 5ms timer modeled cue eligibility; not physical screen onset. Outage lease is model only."},null,2));
 } finally {
   clearInterval(beat);clearInterval(tick);

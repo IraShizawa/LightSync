@@ -1,9 +1,11 @@
 import { lightAt } from "./live-engine.js";
 import { ShowClock } from "./show-clock.js";
+import { AudienceReconnect } from "./reconnect.js";
 const el = id => document.getElementById(id);
 const colors = { purple: "#9d83eb", mint: "#58b9a9" };
 let ws, retry, lease, clockTimer, active = false, state = null, muted = false, code = "";
 let received = 0, clock = new ShowClock(), raf = 0, lightView = false;
+const reconnect = new AudienceReconnect();
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const now = () => Math.round(performance.now());
 const room = new URLSearchParams(location.search);
@@ -64,18 +66,23 @@ function dark() {
   state = null; clock = new ShowClock(); render();
 }
 function disconnect() {
-  clearTimeout(retry);
+  clearTimeout(retry); retry = undefined; reconnect.interrupted();
   if (ws) { const old = ws; ws = null; old.close(); }
   dark();
 }
 function leave(message) {
   active = false; disconnect(); el("show").hidden = true; el("entry").hidden = false; el("hint").textContent = message;
 }
+function scheduleRetry() {
+  disconnect(); // Discard state and darken immediately, before waiting to reconnect.
+  if (active && !document.hidden) retry = setTimeout(connect, reconnect.nextDelay());
+}
 function connect() {
   if (!active || document.hidden) return;
   disconnect();
   const socket = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/live");
   ws = socket;
+  lease = setTimeout(scheduleRetry, 5000);
   const ping = () => { if (socket === ws && socket.readyState === 1) socket.send(JSON.stringify({ type: "clock", sentAt: now() })); };
   socket.onopen = () => {
     if (socket !== ws) return;
@@ -92,18 +99,18 @@ function connect() {
       return;
     }
     if (next.type !== "state") return;
-    received = now(); state = next; render(); clearTimeout(lease);
-    lease = setTimeout(connect, 1100);
+    received = now(); reconnect.received(received); state = next; render(); clearTimeout(lease);
+    lease = setTimeout(scheduleRetry, 1100);
   };
   socket.onclose = event => {
     if (socket !== ws) return;
-    ws = null; dark();
+    ws = null;
     if (event.code === 4003) { leave("イベントコードを確認してください。"); return; }
-    if (active && !document.hidden) retry = setTimeout(connect, 800);
+    scheduleRetry();
   };
 }
 el("join").onsubmit = event => {
-  event.preventDefault(); code = el("code").value.trim(); active = true;
+  event.preventDefault(); code = el("code").value.trim(); active = true; reconnect.reset();
   muted = sessionStorage.getItem("mute-" + code) === "yes";
   el("room").textContent = "EVENT  /  " + code + " · " + el("group").value; el("show").hidden = false; el("entry").hidden = true; connect();
 };
