@@ -253,6 +253,42 @@ def test(browser, url, key, code):
     expect(guest.locator("#lamp")).to_have_class(re.compile(r"\bdark\b"))
     studio.locator("#live-manual").click()
     expect(guest.locator("body")).to_have_class(re.compile(r"\blit\b"))
+    # A separate real browser guest uses a real server connection through Playwright's
+    # message route. Drop only server-to-guest messages, not Studio or the server.
+    probe_context = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    outage = {"blocked": False, "attempts": 0}
+    def route_probe(client):
+        outage["attempts"] += 1
+        upstream = client.connect_to_server()
+        def forward(message):
+            if not outage["blocked"]:
+                client.send(message)
+        upstream.on_message(forward)
+    probe_context.route_web_socket("**/live", route_probe)
+    probe = probe_context.new_page()
+    probe.set_default_timeout(7000)
+    probe.on("pageerror", lambda exc: errors.append(str(exc)))
+    probe.goto(invite)
+    probe.get_by_role("button", name="参加する").click()
+    expect(probe.locator("body")).to_have_class(re.compile(r"\blit\b"))
+    probe.locator("#light-view").click()
+    expect(probe.locator("#light-view")).to_have_attribute("aria-pressed", "true")
+    outage["blocked"] = True
+    expect(probe.locator("#lamp")).to_have_class(re.compile(r"\bdark\b"), timeout=2500)
+    expect(probe.locator("#light-view")).to_have_attribute("aria-pressed", "false")
+    # The first retry waits 600–1000ms after freshness expires. Stay blocked until
+    # the second socket is observed, proving it did not reuse the old snapshot.
+    for _ in range(50):
+        if outage["attempts"] >= 2:
+            break
+        probe.wait_for_timeout(100)
+    assert outage["attempts"] >= 2, "Audience did not automatically reconnect"
+    expect(probe.locator("#lamp")).to_have_class(re.compile(r"\bdark\b"))
+    expect(guest.locator("body")).to_have_class(re.compile(r"\blit\b"))
+    outage["blocked"] = False
+    expect(probe.locator("body")).to_have_class(re.compile(r"\blit\b"))
+    probe_context.close()
+    expect(studio.locator("#live-state")).to_contain_text("客席 1 台")
     guest.locator("#exit").click()
     expect(studio.locator("#live-state")).to_contain_text("客席 0 台")
     guest.get_by_role("button", name="参加する").click()
@@ -268,7 +304,7 @@ def test(browser, url, key, code):
     # This checks CSS viewport overflow, not UI quality on physical devices.
     for page in (studio, guest):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "Horizontal page overflow"
-    print("PASS: real Chromium authoring, offline preview, persistence, JSON export/import and rejection, group QR/link, scheduled light, setlist separation, mute, emergency latch, reconnect and disconnect.")
+    print("PASS: real Chromium authoring, offline preview, persistence, JSON export/import and rejection, group QR/link, scheduled light, setlist separation, mute, emergency latch, stale-state blackout plus automatic reconnect, and disconnect.")
     guest_context.close()
     studio_context.close()
 
