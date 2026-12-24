@@ -36,6 +36,8 @@ Xcodeで `LightSync.xcodeproj` を開き、**LightSyncAudience**（客席）ま�
 
 - ネイティブ公演ファイルの単体試験（MacまたはSwiftを導入したLinux）：`swiftc iOS/Studio/StudioPlan.swift Tests/native-plan-check.swift -o /tmp/lightsync-native-plan && /tmp/lightsync-native-plan`。Webと同じ時刻・安全条件、ファイル保存・復元・不正ファイル拒否を検証する。公開Ubuntu CIにも組み込む。SwiftUI/iOSアプリのビルドはXcodeが必要。
 
-観客用ブラウザでは、主催者接続後に「ライト表示」を押すと操作パネルを小さくして画面を光に使えます。「自分だけ消灯」と「操作を表示」は常に操作でき、通信断・主催者切断・緊急消灯時には通常表示に戻ります。明るさ変更・退出は通常表示から行えます。
+観客用ブラウザとiOS Audienceでは、主催者接続後に「ライト表示」を押すと操作パネルを小さくして画面を光に使えます。「自分だけ消灯」と「操作を表示」は常に操作でき、通信断・主催者切断・緊急消灯時には通常表示に戻ります。明るさ変更・退出は通常表示から行えます。
 
 公開開発ブランチではGitHub ActionsのmacOS 26標準runnerで両iOSターゲットの署名なしSimulatorビルドも確認する設定です。実機の署名・配布・動作確認とは別です。
+
+- Web/iOSの共通色計算の回帰試験（MacまたはSwiftを導入したLinux）：`swiftc iOS/Audience/AudienceLight.swift Tests/native-light-check.swift -o /tmp/lightsync-native-light && node Tests/native-light-fixture.mjs > /tmp/lightsync-light-cases.json && /tmp/lightsync-native-light < /tmp/lightsync-light-cases.json`。演出効果・明るさ上限・グループ・低モーション・開始終了の色計算を照合する。実際の画面の色・タイミングは別途検証する。

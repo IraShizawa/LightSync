@@ -7,6 +7,9 @@ on:
       - 'iOS/**'
       - 'LightSync.xcodeproj/**'
       - 'Tests/native-plan-check.swift'
+      - 'Tests/native-light-check.swift'
+      - 'Tests/native-light-fixture.mjs'
+      - 'Server/public/live-engine.js'
       - 'Tests/fixtures/studio-plan-cross-platform.json'
       - '.github/workflows/light-sync-ios.yml'
   workflow_dispatch:
@@ -33,6 +36,15 @@ jobs:
         run: |
           swiftc iOS/Studio/StudioPlan.swift Tests/native-plan-check.swift -o "$RUNNER_TEMP/lightsync-native-plan"
           "$RUNNER_TEMP/lightsync-native-plan"
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Compare Web and native light rendering
+        run: |
+          swiftc iOS/Audience/AudienceLight.swift Tests/native-light-check.swift -o "$RUNNER_TEMP/lightsync-native-light"
+          node Tests/native-light-fixture.mjs > "$RUNNER_TEMP/lightsync-light-cases.json"
+          "$RUNNER_TEMP/lightsync-native-light" < "$RUNNER_TEMP/lightsync-light-cases.json"
       - name: Build Studio for iOS Simulator
         run: |
           xcodebuild -project LightSync.xcodeproj -scheme LightSyncStudio -sdk iphonesimulator \
