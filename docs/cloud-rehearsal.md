@@ -84,3 +84,14 @@ Node単体試験では120の異なる乱数による待ち時間分布、上限�
 - [ ] 費用と停止手順を確認した後にだけ、次の公演用の独立した入口を設定。参加資格、アカウント、共通DB、課金、公開イベントの無断参加防止などはサービス化に向けて別途設計する。既存の6桁コードを機密イベントのログイン認証に使わない。
 
 現時点のDockerfileは非rootコンテナの定義だが、この開発環境にはDocker/Podmanがなく、イメージビルド・実行の確認は未実施。実際の公開入口・耐久負荷・監視も未検証。
+
+## TLS入口の設定例・ローカル検証（2026-12-25）
+
+公開先が決まってから使える `deploy/nginx/http-common.conf`（httpコンテキストに一度だけ追加）と `deploy/nginx/show.conf.example`（公演ごとの server ブロック）を用意した。特定のクラウドサービスへの契約、DNS操作、公開、証明書取得はしていない。
+
+- `@SERVER_NAME@` と `@LISTEN@` は実際のHTTPS入口、`@CERT@` と `@CERT_KEY@` はそのホスト用の信頼できる証明書・秘密鍵。秘密鍵は公開・リポジトリ保存しない。Nodeの `LIGHTSYNC_PUBLIC_ORIGIN` は同じoriginを設定する。
+- `@BACKEND@` はその公演専用のloopback上のNodeポート（分離ネットワーク上に配置する場合は専用内部アドレス）。`@MAX_SOCKETS@` は初期検証例200（Studioも含む）。`@ACCESS_LOG@` と `@ERROR_LOG@` はアクセス制限されたログの保存先。例の全プレースホルダーを環境に合わせて置換し、`nginx -t` で検査してから利用する。不明ホストは専用のdefault TLS serverで拒否するなど、既存入口に合わせて別途確認する。Node HTTPは外部から到達させない。
+- [NGINX WebSocketプロキシ](https://nginx.org/en/docs/http/websocket.html) に従いUpgrade/Connection/元のHostを転送し、外部入力のForwarded系は削除する。入口の [接続数制限](https://nginx.org/en/docs/http/ngx_http_limit_conn_module.html) と [要求数制限](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html) は公演origin単位。観客が同じNATを使うことを考慮し、IPごとの小さい固定枠は設けない。初期例は `/live` で30リクエスト/秒、160バースト、超過429（アプリの接続上限・メッセージ上限とは別レイヤー）。通常アクセスログにURI・クエリ・認証情報・接続元IPを含めない。
+- この設定はサービス全体の不正アクセス対策ではない。混雑時のStudioの新規接続枠保証、TLSハンドシェイク前の攻撃、静的ファイルへの大量アクセス、他のロードバランサーのログ、アカウント認証、全体のリソース上限と監視は別途必要。初期の数値を実回線の受入や費用の保証とせず、実機試験後に調整する。
+
+実際の nginx バイナリがある開発環境では `LIGHTSYNC_NGINX=/path/to/nginx npm run test:edge` で再現できる。すべて127.0.0.1内、一時証明書を信頼させたTLS/WSS・独立したNode公演2つ・テスト専用キー/コードで実行する。テストはnginxの設定検査、同一IPからの120観客＋Studio、別公演の上限を2にした429、Aだけ緊急消灯、Bの継続、連続要求の429、通常アクセスログに招待コード/クエリを含まないことを確認する。2公演の物理端末、実際の携帯回線や外部攻撃耐性は未検証。
