@@ -27,7 +27,7 @@ struct ConnectView: View {
                 Text(session.isStudio ? "主催者用 Studio" : "光の演出に参加")
                     .font(.largeTitle.bold())
                 Text(session.isStudio
-                     ? "客席のスマホに色を送るアプリです。Macで `npm run lan` を実行し、起動時に表示される値を入力してください。"
+                     ? "客席のスマホに色を送るアプリです。LAN版はMacで `npm run lan` を実行。クラウド版は案内されたHTTPSのサーバーURLを使います。"
                      : "主催者から案内されたサーバーURLとイベントコードを入力してください。QRを読み取れば、アプリを使わずブラウザからも参加できます。")
                     .font(.callout).foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: 6) {
@@ -35,14 +35,14 @@ struct ConnectView: View {
                     TextField("http://192.168.1.2:8787", text: $session.address)
                         .keyboardType(.URL).accessibilityLabel("サーバーURL")
                     Text(session.isStudio
-                         ? "Macと同じWi-Fiに接続し、「同じWi-Fiの端末用」のサーバーURLを入力します。参加リンクとは別です。"
-                         : "同じWi-Fiに接続してください。参加リンクを貼る場合は、イベントコードとグループがリンクから読み込まれます（指定がある場合）。")
+                         ? "LAN版はMacと同じWi-Fi、クラウド版はWi-Fi・4G/5Gで接続できます。主催者用のサーバーURLを入力します。"
+                         : "LAN版は同じWi-Fi、HTTPSのクラウド版は4G/5Gでも参加できます。参加リンクからコードとグループが読み込まれます。")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     if session.isStudio {
                         Text("Studioキー（主催者専用）").font(.subheadline.bold())
-                        SecureField("Macに表示されたStudioキー", text: $session.credential)
+                        SecureField("主催者専用のStudioキー", text: $session.credential)
                             .accessibilityLabel("Studioキー（主催者専用）")
                         Text("観客用の6桁のイベントコードはここには入れません。Studioキーは観客に共有しないでください。")
                             .font(.footnote).foregroundStyle(.secondary)

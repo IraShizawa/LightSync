@@ -18,11 +18,13 @@ function showLink() {
   if ($("invite-link").getAttribute("href") === link) return;
   $("invite-link").href = link;
   $("invite-link").textContent = link;
-  const query = new URLSearchParams({ base: origin, group });
+  const query = new URLSearchParams({ base: origin, group, code });
   $("invite-img").src = "/invite.svg?" + query;
   $("invite-note").textContent = origin.includes("127.0.0.1")
     ? "このQRは同じコンピュータでのみ利用できます。スマホはLAN用URLを使ってください。"
-    : "このQRは同じWi-Fiで参加するエリア " + group + " 用です。";
+    : origin.startsWith("https://")
+      ? "このQRはインターネット経由（Wi-Fi・4G/5G）で参加するエリア " + group + " 用です。"
+      : "このQRは同じWi-Fiで参加するエリア " + group + " 用です。";
 }
 
 function render() {
@@ -140,5 +142,5 @@ fetch("/local-config").then(response => { if (!response.ok) throw new Error(); r
   origins = [...info.origins].reverse();
   $("invite-base").replaceChildren(...origins.map(origin => new Option(origin, origin)));
   showLink();
-}).catch(() => status("参加リンクの設定を読めません。Macのサーバーを確認してください。"));
+}).catch(() => status("参加リンクの設定を読めません。サーバーの接続を確認してください。"));
 render();

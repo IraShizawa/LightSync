@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node Server/main.ts",
     "lan": "node Server/main.ts --lan",
+    "cloud": "node Server/main.ts --cloud",
     "test": "node --test Tests/*.test.mjs"
   },
   "dependencies": {

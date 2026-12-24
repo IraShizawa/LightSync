@@ -41,3 +41,7 @@ Xcodeで `LightSync.xcodeproj` を開き、**LightSyncAudience**（客席）ま�
 公開開発ブランチではGitHub ActionsのmacOS 26標準runnerで両iOSターゲットの署名なしSimulatorビルドも確認する設定です。実機の署名・配布・動作確認とは別です。
 
 - Web/iOSの共通色計算の回帰試験（MacまたはSwiftを導入したLinux）：`swiftc iOS/Audience/AudienceLight.swift Tests/native-light-check.swift -o /tmp/lightsync-native-light && node Tests/native-light-fixture.mjs > /tmp/lightsync-light-cases.json && /tmp/lightsync-native-light < /tmp/lightsync-light-cases.json`。演出効果・明るさ上限・グループ・低モーション・開始終了の色計算を照合する。実際の画面の色・タイミングは別途検証する。
+
+## クラウド対応（まだ公開していません）
+
+LAN版を残したまま、HTTPS/WSSのリバースプロキシを介してWi-Fi・4G/5Gから参加するための開発モード `npm run cloud` を追加しました。URL・招待リンク・主催者キーの扱い、起動条件、接続上限、公開前に必要な設定と検証は [クラウド対応の手順](docs/cloud-rehearsal.md) に記載しています。Dockerfileも用意しましたが、公開・課金・インフラ契約は未実施です。

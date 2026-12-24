@@ -1,19 +1,21 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { networkInterfaces } from "node:os";
-import { randomBytes, randomInt } from "node:crypto";
+import { runtimeConfig, matchesSecret } from "./runtime-config.ts";
 import { WebSocketServer, WebSocket } from "ws";
 import QRCode from "qrcode";
 import { Show } from "./session.ts";
 
-const code = String(randomInt(100000, 1000000));
-const key = randomBytes(12).toString("base64url");
+const config = runtimeConfig(process.argv.slice(2), process.env);
+const code = config.eventCode;
+const key = config.studioKey;
+const publicHost = config.publicOrigin ? new URL(config.publicOrigin).host : null;
 const show = new Show();
 const sockets = new WebSocketServer({ noServer: true, maxPayload: 96 * 1024 });
 const wallStart = Date.now();
 const monotonicStart = performance.now();
 const time = () => Math.round(wallStart + performance.now() - monotonicStart);
-type Peer = { role: "studio" | "audience"; id: string; group: string };
+type Peer = { role: "studio" | "audience"; id: string; group: string; lastClock?: number };
 const peers = new Map<WebSocket, Peer>();
 let studio: WebSocket | null = null;
 let studioSeen = 0;
@@ -27,14 +29,27 @@ const cache = new Map<string, string>();
 const server = createServer(async (req, res) => {
   let url;
   try { url = new URL(req.url ?? "/", "http://localhost"); } catch { res.writeHead(400).end(); return; }
+  // Health checks expose no show data, including when the proxy probes over HTTP.
+  if (req.method === "GET" && url.pathname === "/healthz") {
+    res.writeHead(200, { "Content-Type": "text/plain", "Cache-Control": "no-store" }).end("ok");
+    return;
+  }
+  if (config.cloud && req.headers.host !== publicHost) { res.writeHead(421).end(); return; }
+  if (config.cloud) {
+    res.setHeader("Strict-Transport-Security", "max-age=86400");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+  }
   if (req.method === "GET" && url.pathname === "/local-config") {
-    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }).end(JSON.stringify({ origins }));
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }).end(JSON.stringify({ origins, mode: config.cloud ? "cloud" : "lan" }));
     return;
   }
   if (req.method === "GET" && url.pathname === "/invite.svg") {
     const base = url.searchParams.get("base") ?? "";
     const group = url.searchParams.get("group") ?? "A";
-    if (!origins.includes(base) || !["A", "B", "C"].includes(group)) { res.writeHead(400).end(); return; }
+    if (!origins.includes(base) || !["A", "B", "C"].includes(group) ||
+        (config.cloud && !matchesSecret(url.searchParams.get("code"), code))) { res.writeHead(400).end(); return; }
     const invite = base + "/?code=" + code + "&group=" + group;
     try {
       if (!cache.has(invite)) cache.set(invite, await QRCode.toString(invite, { type: "svg", margin: 4, errorCorrectionLevel: "M" }));
@@ -50,7 +65,15 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(500).end(); }
 });
 server.on("upgrade", (request, socket, head) => {
-  if (request.url !== "/live" || (request.headers.origin && request.headers.origin !== "http://" + request.headers.host)) { socket.destroy(); return; }
+  // The configured public origin, never untrusted X-Forwarded-* headers, is the browser trust boundary.
+  // Native iOS has no Origin header; it still has to authenticate with the event or Studio key.
+  const allowedOrigin = config.publicOrigin ?? "http://" + request.headers.host;
+  if (request.url !== "/live" || (config.cloud && request.headers.host !== publicHost) ||
+      (request.headers.origin !== undefined && request.headers.origin !== allowedOrigin)) { socket.destroy(); return; }
+  if (config.cloud && (sockets.clients.size - peers.size >= config.maxPending ||
+      sockets.clients.size >= config.maxAudience + config.maxPending + 1)) {
+    socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"); return;
+  }
   sockets.handleUpgrade(request, socket, head, ws => sockets.emit("connection", ws));
 });
 
@@ -83,9 +106,9 @@ sockets.on("connection", ws => {
   ws.on("error", () => ws.terminate());
   ws.on("close", () => {
     clearTimeout(authTimer);
-    peers.delete(ws);
+    const hadPeer = peers.delete(ws);
     if (studio === ws) { studio = null; show.stop(time()); }
-    broadcast();
+    if (hadPeer) broadcast();
   });
   ws.on("message", raw => {
     if (raw.length > 2048 && ws !== studio) { ws.close(1009); return; }
@@ -96,9 +119,13 @@ sockets.on("connection", ws => {
     const now = time();
     if (!peer) {
       if (msg.type !== "join" || !["studio", "audience"].includes(msg.role) ||
-          (msg.role === "studio" ? msg.key !== key : msg.code !== code) ||
+          (msg.role === "studio" ? !matchesSecret(msg.key, key) : !matchesSecret(msg.code, code)) ||
           typeof msg.id !== "string" || !/^[a-zA-Z0-9-]{8,80}$/.test(msg.id)) {
         ws.close(4003, "invalid credentials"); return;
+      }
+      if (msg.role === "audience" && config.cloud &&
+          [...peers.values()].filter(p => p.role === "audience").length >= config.maxAudience) {
+        ws.close(1013, "audience capacity"); return;
       }
       if (msg.role === "studio" && studio) { ws.close(4009, "studio in use"); return; }
       if (msg.role === "studio") { studio = ws; studioSeen = now; }
@@ -107,7 +134,11 @@ sockets.on("connection", ws => {
     }
     if (ws === studio && msg.type === "ping") { studioSeen = now; return; }
     if (msg.type === "clock" && Number.isSafeInteger(msg.sentAt) && msg.sentAt >= 0) {
-      send(ws, { type: "clock", sentAt: msg.sentAt, serverAt: now }); return;
+      if (!config.cloud || now - (peer.lastClock ?? -Infinity) >= 100) {
+        peer.lastClock = now;
+        send(ws, { type: "clock", sentAt: msg.sentAt, serverAt: now });
+      }
+      return;
     }
     if (ws !== studio) return;
     let accepted = true;
@@ -125,9 +156,17 @@ sockets.on("connection", ws => {
   });
 });
 setInterval(broadcast, 350).unref();
-const lan = process.argv.includes("--lan");
-server.listen(Number(process.env.PORT || 8787), lan ? "0.0.0.0" : "127.0.0.1", () => {
+const lan = config.lan;
+server.listen(config.port, config.host, () => {
   const port = server.address().port;
+  if (config.publicOrigin) {
+    origins.push(config.publicOrigin);
+    // Credentials are supplied privately via runtime secrets, never printed to shared cloud logs.
+    console.log("LightSync cloud listener ready on port " + port);
+    console.log("Studio: " + config.publicOrigin + "/studio.html");
+    console.log("Audience: share the authenticated Studio's QR or participation link. Configure Studio key privately.");
+    return;
+  }
   const hosts = ["127.0.0.1"];
   if (lan) for (const networks of Object.values(networkInterfaces())) {
     for (const address of networks ?? []) if (address.family === "IPv4" && !address.internal) hosts.push(address.address);
