@@ -176,7 +176,7 @@ try {
   console.log(JSON.stringify({scenario:"local-verified-WSS-with-emulated-application-delay",revision,dirty,start,end:new Date().toISOString(),
     runtime:{node:process.version,platform:platform(),arch:arch()},count,studioCount:1,profiles,jitterMs:6,
     readyMs:rounded(ready),cues:results,rejoinMs:rounded(rejoin),modeledOutageLeaseMs:rounded(lease),emergencyReceiptMs:blackout,
-    scope:"One Mac/Node process for virtual clients, separate real local server and verified TLS TCP reverse proxy; delay injected at application message boundaries, not Internet or radio. Clock estimates use actual ShowClock, 5ms timer modeled cue eligibility; not physical screen onset. Outage lease is model only."},null,2));
+    scope:"One host/Node process for virtual clients, separate real local server and verified TLS TCP reverse proxy; delay injected at application message boundaries, not Internet or radio. Clock estimates use actual ShowClock, 5ms timer modeled cue eligibility; not physical screen onset. Outage lease is model only."},null,2));
 } finally {
   clearInterval(beat);clearInterval(tick);
   for(const p of peers){for(const timer of p.timers)clearTimeout(timer);p.ws.terminate()}

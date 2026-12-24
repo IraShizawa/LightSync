@@ -11,7 +11,11 @@ const code = config.eventCode;
 const key = config.studioKey;
 const publicHost = config.publicOrigin ? new URL(config.publicOrigin).host : null;
 const show = new Show();
-const sockets = new WebSocketServer({ noServer: true, maxPayload: 96 * 1024 });
+const sockets = new WebSocketServer({
+  noServer: true, maxPayload: 96 * 1024,
+  // A peer that fails to finish a closing handshake must not reserve a cloud slot for 30 seconds.
+  ...(config.cloud ? { closeTimeout: 1000 } : {}),
+});
 const wallStart = Date.now();
 const monotonicStart = performance.now();
 const time = () => Math.round(wallStart + performance.now() - monotonicStart);
@@ -102,6 +106,10 @@ function broadcast() {
   }
 }
 sockets.on("connection", ws => {
+  // Per-connection budget for untrusted messages, before parsing JSON. Normal audience clock
+  // traffic is well below this; authenticated Studio's emergency commands are not rate blocked.
+  const burst = 32, refillPerMs = 20 / 1000;
+  let tokens = burst, lastRefill = performance.now();
   const authTimer = setTimeout(() => { if (!peers.has(ws)) ws.close(4003, "join timeout"); }, 4000);
   ws.on("error", () => ws.terminate());
   ws.on("close", () => {
@@ -111,6 +119,14 @@ sockets.on("connection", ws => {
     if (hadPeer) broadcast();
   });
   ws.on("message", raw => {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    if (config.cloud && ws !== studio) {
+      const now = performance.now();
+      tokens = Math.min(burst, tokens + (now - lastRefill) * refillPerMs);
+      lastRefill = now;
+      if (tokens < 1) { ws.close(1008, "message rate"); return; }
+      tokens -= 1;
+    }
     if (raw.length > 2048 && ws !== studio) { ws.close(1009); return; }
     let msg;
     try { msg = JSON.parse(raw.toString()); } catch { ws.close(1007); return; }
