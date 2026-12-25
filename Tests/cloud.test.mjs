@@ -59,18 +59,45 @@ async function cloudFixture(t, {key, code, capacity = 2}) {
   proxy.listen(0,"127.0.0.1");await once(proxy,"listening");
   t.after(()=>{for(const s of opened)s.destroy();proxy.close()});
   const origin="https://127.0.0.1:"+proxy.address().port;
-  const child=spawn(process.execPath,["Server/main.ts","--cloud"],{
-    cwd:new URL("../",import.meta.url),env:{...process.env,PORT:"0",LIGHTSYNC_PUBLIC_ORIGIN:origin,
-      LIGHTSYNC_STUDIO_KEY:key,LIGHTSYNC_EVENT_CODE:code,LIGHTSYNC_MAX_AUDIENCE:String(capacity),LIGHTSYNC_BIND_HOST:"127.0.0.1"},
-    stdio:["ignore","pipe","pipe"]});
-  t.after(()=>child.kill());
-  let log="";
-  await new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>reject(new Error("cloud process did not start")),5000);
-    child.stdout.on("data",chunk=>{log+=chunk;const match=log.match(/listener ready on port (\d+)/);
-      if(match){backendPort=Number(match[1]);clearTimeout(timer);resolve()}});
-    child.on("exit",()=>{clearTimeout(timer);reject(new Error("cloud exited before ready"))});
-  });
+  const fixtureEnv={...process.env,LIGHTSYNC_PUBLIC_ORIGIN:origin,LIGHTSYNC_STUDIO_KEY:key,
+    LIGHTSYNC_EVENT_CODE:code,LIGHTSYNC_MAX_AUDIENCE:String(capacity)};
+  // The same TLS/WSS integration tests can exercise a real packaged image.
+  // Only synthetic timestamps, keys and codes are passed to an isolated container.
+  const image=process.env.LIGHTSYNC_TEST_CONTAINER_IMAGE;
+  let readLog;
+  if(image){
+    const name="lightsync-ci-"+randomBytes(8).toString("hex");
+    const env={...fixtureEnv,PORT:"8787",LIGHTSYNC_BIND_HOST:"0.0.0.0"};
+    const docker=(...args)=>execFileSync("docker",args,{encoding:"utf8",env,timeout:15000,stdio:["ignore","pipe","pipe"]});
+    t.after(()=>{try{docker("rm","-f",name)}catch{}});
+    docker("run","--detach","--rm","--name",name,"--publish","127.0.0.1::8787",
+      "--cap-drop","ALL","--security-opt","no-new-privileges",
+      ...["PORT","LIGHTSYNC_BIND_HOST","LIGHTSYNC_PUBLIC_ORIGIN","LIGHTSYNC_STUDIO_KEY",
+        "LIGHTSYNC_EVENT_CODE","LIGHTSYNC_MAX_AUDIENCE"].flatMap(k=>["--env",k]),image);
+    const published=docker("port",name,"8787/tcp").trim().match(/^127\.0\.0\.1:(\d+)$/);
+    assert.ok(published,"container must publish only on loopback");
+    backendPort=Number(published[1]);
+    assert.notEqual(docker("exec",name,"id","-u").trim(),"0","container must be non-root");
+    readLog=()=>docker("logs",name);
+    const deadline=Date.now()+8000;
+    while(!readLog().includes("listener ready on port 8787")){
+      if(Date.now()>deadline)throw new Error("container listener did not start");
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+  }else{
+    const child=spawn(process.execPath,["Server/main.ts","--cloud"],{
+      cwd:new URL("../",import.meta.url),env:{...fixtureEnv,PORT:"0",LIGHTSYNC_BIND_HOST:"127.0.0.1"},
+      stdio:["ignore","pipe","pipe"]});
+    t.after(()=>child.kill());
+    let log="";
+    readLog=()=>log;
+    await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(new Error("cloud process did not start")),5000);
+      child.stdout.on("data",chunk=>{log+=chunk;const match=log.match(/listener ready on port (\d+)/);
+        if(match){backendPort=Number(match[1]);clearTimeout(timer);resolve()}});
+      child.on("exit",()=>{clearTimeout(timer);reject(new Error("cloud exited before ready"))});
+    });
+  }
   function get(path,headers={}) {
     return new Promise((resolve,reject)=>{
       httpsGet(origin+path,{ca:cert,headers},res=>{let body="";res.on("data",c=>body+=c);
@@ -99,7 +126,7 @@ async function cloudFixture(t, {key, code, capacity = 2}) {
     })}
     return {ws,send,wait,first};
   }
-  return {origin,cert,wsUrl,get,connect,log:()=>log};
+  return {origin,cert,wsUrl,get,connect,log:readLog};
 }
 
 test("real HTTPS and WSS reverse proxy: private origin/credentials, guest cap, schedule, reconnect and fail-dark", {timeout:20000}, async t => {

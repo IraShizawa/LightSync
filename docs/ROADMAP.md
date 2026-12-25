@@ -107,3 +107,8 @@ Web/Swiftで観客の再試行だけに600〜1000msから最大4800〜8000msの�
 
 ### TLS入口の設定例と実nginxでの検証（2026-12-25）
 `4e0bdc6` clean、nginx 1.26.3 Linux x64、2公演別のTLS入口・Nodeプロセスとorigin単位のWebSocket接続・開始要求上限を用意。実設定検査、同一IPの120仮想観客＋Studio、別公演の接続上限、異常な連続要求拒否、片側緊急消灯ともう一方の継続、アクセスログのクエリ除外に合格。Node25件成功。[手順](cloud-rehearsal.md#tls入口の設定例ローカル検証2026-12-25)。Docker・公衆ネットワーク・実機、実運用のインフラ設定と監視は別途必要。制作側には既に曲全体のローカル再生・選択キュー再生があるので機能を重複追加しない。名前付き区間での本番進行は実際の演奏とのズレを測った後に必要性を判断する。
+
+### 2026-12-25 Xcode/CI とコンテナ検証準備
+対象 `9dc2aba` は Mac Xcode 27.3 で両アプリのSimulator向けビルド、Node25件、Swift公演/再接続/RGB 4,914試験すべて成功。GitHub [ブラウザCI](https://github.com/IraShizawa/LightSync/actions/runs/51739013424) も全step成功。[iOS CI](https://github.com/IraShizawa/LightSync/actions/runs/51739013374) はmacOS arm64ホストの容量不足でジョブ開始前に終了、ソースのビルドエラーは観測されていない。12/24にも同様の割当不足が発生したため、次回は[無料の標準 macos-26-intel runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)（[Xcode 26.6](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md)、iOS deployment target 17.0）を使う。別SDK/CPUでの実ビルドとrunner割当は未確認。最新XcodeでのMacビルド成功とは別の検証。
+
+同じ無料の標準Ubuntu runnerでDockerイメージを実際にビルドし、従来のTLS/WSS試験をnon-rootコンテナに対して実行するジョブを追加。ローカルでは既存25件、JS構文とYAMLを検証したが、Dockerがないため追加ジョブの結果は未確認。配布・公開・課金なし。実機/会場/実回線・運用監視は引き続き必要。

@@ -5,6 +5,8 @@ on:
     branches: [feature/live-foundation]
     paths:
       - 'Server/**'
+      - 'Dockerfile'
+      - '.dockerignore'
       - 'Tests/**'
       - 'iOS/Studio/StudioPlan.swift'
       - 'iOS/Audience/AudienceLight.swift'
@@ -68,3 +70,33 @@ jobs:
           echo 'BEGIN_LIGHTSYNC_EDITOR_PNG'
           base64 -w 76 "$RUNNER_TEMP/lightsync-editor.png"
           echo 'END_LIGHTSYNC_EDITOR_PNG'
+
+  container:
+    # Standard, free runner on this public development branch. Never push an image.
+    if: github.event.repository.private == false && github.repository == 'IraShizawa/LightSync' && github.ref == 'refs/heads/feature/live-foundation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - name: Build local production-mode image
+        run: docker build --tag lightsync-ci:local .
+      - name: Require cloud configuration at startup
+        run: |
+          name=lightsync-ci-missing-config
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          if output=$(timeout 15s docker run --rm --name "$name" lightsync-ci:local 2>&1); then
+            echo "Expected cloud startup without configuration to fail"
+            exit 1
+          fi
+          grep -F "LIGHTSYNC_PUBLIC_ORIGIN must be a fixed HTTPS origin" <<< "$output"
+      - name: Rehearse TLS/WSS against packaged non-root containers
+        env:
+          LIGHTSYNC_TEST_CONTAINER_IMAGE: lightsync-ci:local
+        run: node --test Tests/cloud.test.mjs

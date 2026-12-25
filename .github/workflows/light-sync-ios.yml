@@ -22,7 +22,9 @@ jobs:
   simulator-builds:
     # Standard public runner only. Never sign, distribute, or upload artifacts.
     if: github.event.repository.private == false && github.repository == 'IraShizawa/LightSync' && github.ref == 'refs/heads/feature/live-foundation'
-    runs-on: macos-26
+    # arm64 hosted capacity prevented two prior jobs from even starting.
+    # Use the standard Intel image with Xcode 26.6; iOS deployment target is 17.
+    runs-on: macos-26-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
