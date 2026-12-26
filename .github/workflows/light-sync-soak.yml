@@ -1,0 +1,42 @@
+name: LightSync 120-client timeline soak
+
+on:
+  push:
+    branches: [feature/live-foundation]
+    paths: [.github/workflows/light-sync-soak.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lightsync-scheduled-soak
+  cancel-in-progress: false
+
+jobs:
+  soak:
+    # Public repositories use free standard hosted runners; never start this job on a private repository or fork.
+    if: github.event.repository.private == false && github.repository == 'IraShizawa/LightSync'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 140
+    env:
+      LIGHTSYNC_CLIENTS: '120'
+      LIGHTSYNC_DURATION_SECONDS: '7200'
+      LIGHTSYNC_MODE: scheduled
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm test
+      - name: Run the full two-hour loopback exercise
+        run: node Tests/run-load.mjs > "$RUNNER_TEMP/lightsync-soak.json"
+      - name: Verify completed sample and revision
+        run: |
+          node Tests/verify-soak.mjs "$RUNNER_TEMP/lightsync-soak.json" "$GITHUB_SHA" 7200 | tee -a "$GITHUB_STEP_SUMMARY"
+          printf '\nRaw result (synthetic timings only):\n'
+          cat "$RUNNER_TEMP/lightsync-soak.json"

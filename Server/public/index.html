@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b0c16">
   <title>LightSync · Audience</title>
   <link rel="stylesheet" href="/style.css">
-  <script src="/app.js" defer></script>
+  <script type="module" src="/app.js"></script>
 </head>
 <body>
   <div id="lamp" aria-hidden="true"></div>
@@ -14,9 +14,10 @@
     <header><span class="brand"><i aria-hidden="true"></i>LightSync</span><span class="role">AUDIENCE</span></header>
     <section id="entry">
       <div class="sound" aria-hidden="true"></div>
-      <h1>この曲のラストは、<br>客席が決める。</h1>
-      <form id="join"><label for="code">イベントコード</label><div class="inputrow"><input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6桁のコード" required autocomplete="off"><button class="primary">参加する</button></div></form>
-      <p id="hint" role="status">受付のQRコードからも参加できます。</p>
+      <h1>光の演出に参加</h1>
+      <form id="join"><label for="code">イベントコード（観客用・6桁）</label><div class="inputrow"><input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6桁のコード" required autocomplete="off"><button class="primary">参加する</button></div></form>
+      <p><label for="group">客席エリア</label> <select id="group"><option>A</option><option>B</option><option>C</option></select> <span>主催者の案内がなければ A のままで参加</span></p>
+      <p id="hint" role="status">QRや参加リンクから開くとコードは入力済みです。空欄の場合は主催者に6桁のコードを聞いてください。</p>
     </section>
     <section id="show" hidden>
       <div class="event"><span id="room"></span><button id="exit" class="quiet">退出</button></div>
@@ -24,9 +25,12 @@
         <p class="kicker" id="mode"></p>
         <h1 id="title" aria-live="polite"></h1>
         <p id="detail" role="status"></p>
-        <div id="options" hidden><button data-choice="solo"><b>A</b>ギターソロ</button><button data-choice="chorus"><b>B</b>客席と合唱</button></div>
       </div>
-      <div class="controls"><label for="level">光の明るさ</label><input type="range" id="level" min="10" max="100" value="60"><button id="mute">自分だけ消灯</button></div>
+      <div class="controls">
+        <label for="level">光の明るさ</label><input type="range" id="level" min="0" max="100" value="60">
+        <button id="light-view" type="button" aria-pressed="false">ライト表示</button>
+        <button id="mute" type="button">自分だけ消灯</button>
+      </div>
     </section>
   </main>
 </body>

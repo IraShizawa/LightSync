@@ -1,54 +1,94 @@
-export type Choice = "solo" | "chorus";
-export type Light = Choice | "off";
+import { groups, MIN_CUE_MS, normalizeProgram, START_AHEAD_MS } from "./public/live-engine.js";
+export type LightColor = "purple" | "mint";
+export type Light = LightColor | "off";
 
 export class Show {
   light: Light = "off";
-  phase: "idle" | "open" | "closed" = "idle";
-  round = 0;
-  closesAt = 0;
-  winner: Choice | null = null;
-  votes = new Map<string, Choice>();
-  counts = { solo: 0, chorus: 0 };
+  mode = "idle";
   private lastChange = -Infinity;
+  private program: ReturnType<typeof normalizeProgram> = null;
+  private beganAt = 0;
+  private activeName = "";
+  private manualFrame: Record<string, unknown> | null = null;
+  private latched = false;
 
-  open(now: number) {
-    if (this.phase === "open" || now - this.lastChange < 1200) return false;
+  private accept(now: number, interval = MIN_CUE_MS) {
+    return !this.latched && now - this.lastChange >= interval;
+  }
+
+  cue(light: LightColor, now: number) {
+    if (!this.accept(now, 1200)) return false;
     this.stop(now);
-    this.round++;
-    this.phase = "open";
-    this.closesAt = now + 10_000;
-    return true;
-  }
-
-  settle(now: number) {
-    if (this.phase !== "open" || now < this.closesAt) return;
-    this.phase = "closed";
-    this.winner = this.counts.chorus > this.counts.solo ? "chorus" : "solo";
-    this.lastChange = now;
-  }
-
-  vote(id: string, round: number, choice: Choice, now: number) {
-    this.settle(now);
-    if (this.phase !== "open" || round !== this.round || this.votes.has(id)) return false;
-    this.votes.set(id, choice);
-    this.counts[choice]++;
-    return true;
-  }
-
-  cue(light: Choice, now: number) {
-    if (this.phase === "open" || now - this.lastChange < 1200) return false;
     this.light = light;
-    this.lastChange = now;
+    this.mode = "manual";
+    return true;
+  }
+
+  manual(color: unknown, level: unknown, now: number) {
+    if (!this.accept(now)) return false;
+    const durationMs = 3600000;
+    const normalized = normalizeProgram({ version: 1, durationMs, cues: [
+      { startMs: 0, durationMs, effect: "solid", color, secondary: color, level, target: "all" }
+    ] });
+    if (!normalized) return false;
+    this.stop(now);
+    this.mode = "manual";
+    this.manualFrame = { ...normalized.cues[0], at: now + START_AHEAD_MS };
+    return true;
+  }
+
+  play(value: unknown, now: number) {
+    if (!this.accept(now)) return false;
+    const program = normalizeProgram(value);
+    if (!program) return false;
+    this.stop(now);
+    this.mode = "auto";
+    this.program = program;
+    const name = (value as {name?: unknown}).name;
+    this.activeName = typeof name === "string" ? name.trim().slice(0, 80) : "";
+    this.beganAt = now + START_AHEAD_MS;
     return true;
   }
 
   stop(now: number) {
     this.light = "off";
-    this.phase = "idle";
-    this.winner = null;
-    this.closesAt = 0;
-    this.votes.clear();
-    this.counts = { solo: 0, chorus: 0 };
     this.lastChange = now;
+    this.program = null;
+    this.activeName = "";
+    this.manualFrame = null;
+    this.mode = this.latched ? "blackout" : "idle";
+  }
+
+  emergency(now: number) {
+    this.latched = true;
+    this.stop(now);
+  }
+
+  arm(now: number) {
+    if (!this.latched) return;
+    this.latched = false;
+    this.stop(now);
+  }
+
+  settle(now: number) {
+    if (this.program && now >= this.beganAt + this.program.durationMs) this.stop(now);
+    if (this.manualFrame && now >= Number(this.manualFrame.at) + Number(this.manualFrame.durationMs)) this.stop(now);
+  }
+
+  readyAt() { return Number.isFinite(this.lastChange) ? this.lastChange + MIN_CUE_MS : 0; }
+
+  playback() {
+    if (!this.program) return null;
+    return { name: this.activeName, startsAt: this.beganAt, durationMs: this.program.durationMs };
+  }
+
+  frames(group: string, now: number) {
+    if (!groups.includes(group)) return [];
+    if (this.manualFrame) return [this.manualFrame];
+    if (!this.program) return [];
+    const offset = now - this.beganAt;
+    return this.program.cues.filter((cue: any) => (cue.target === "all" || cue.target === group) &&
+      cue.startMs + cue.durationMs > offset && cue.startMs <= offset + 1000)
+      .map((cue: any) => ({ ...cue, at: this.beganAt + cue.startMs }));
   }
 }

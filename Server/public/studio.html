@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>LightSync · Studio</title>
+  <link rel="stylesheet" href="/studio.css">
+  <script type="module" src="/studio-live.js"></script>
+</head>
+<body>
+  <a class="skip" href="#timeline">タイムラインに移動</a>
+  <header class="mast">
+    <div><span class="brand-dot" aria-hidden="true"></span><strong>LightSync</strong><span class="studio-label">Studio</span></div>
+    <div class="actions mast-actions">
+      <a class="jump-live" href="#live-title">本番コントロール ↓</a>
+      <span id="quick-live-state" class="quick-state" hidden></span>
+      <button id="quick-blackout" class="danger" hidden type="button">緊急消灯</button>
+      <span class="status" id="save-status" role="status">読み込み中</span>
+      <button type="button" id="export">書き出す</button>
+      <button type="button" id="import">読み込む</button>
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <p class="eyebrow">SHOW EDITOR</p>
+      <h1>光の演出をつくる</h1>
+      <p>自分の手で色とタイミングを決めて、客席に光を届けよう。</p>
+      <div class="steps" aria-label="制作の流れ"><span><b>01</b> 曲とテンポを決める</span><span><b>02</b> 演出を置いて編集する</span><span><b>03</b> 客席でどう見えるか試す</span></div>
+    </div>
+    <p id="error" role="alert" hidden></p>
+    <div class="workspace">
+      <aside class="panel program" aria-labelledby="event-title">
+        <div class="section-header"><h2 id="event-title">公演と曲順</h2><button type="button" id="new-event">＋ 公演</button></div>
+        <label>公演<select id="event-select"></select></label>
+        <label>公演名<input type="text" id="event-name" maxlength="80" required></label>
+        <button type="button" id="remove-event">この公演を削除</button>
+        <hr>
+        <div class="section-header"><h3>セットリスト</h3><button type="button" id="new-song">＋ 曲</button></div>
+        <ol id="song-list" class="song-list"></ol>
+        <label>曲名<input type="text" id="song-name" maxlength="80" required></label>
+        <label>テンポ（BPM）<input type="number" id="bpm" min="40" max="240" step="1" required></label><p class="hint" id="tempo-note"></p>
+        <div class="tap-tempo">
+          <p class="hint">曲を聴きながら4回以上タップして、1拍の長さを測ってみよう。</p>
+          <button id="tap-tempo" type="button">拍に合わせてタップ</button>
+          <p id="tap-result" class="hint" role="status">まだ測っていません。</p>
+          <button id="tap-apply" type="button" disabled>測ったBPMを使う</button>
+          <button id="tap-reset" type="button" disabled>測り直す</button>
+        </div>
+        <div class="actions">
+          <button type="button" id="move-up">↑ 前へ</button>
+          <button type="button" id="move-down">↓ 後へ</button>
+          <button type="button" id="remove-song">曲を削除</button>
+        </div>
+      </aside>
+        <section class="panel timeline-panel" aria-labelledby="timeline">
+          <div class="section-header"><div><p class="eyebrow">02 / EDIT</p><h2 id="timeline" tabindex="-1">タイムライン</h2></div><div class="actions"><button type="button" id="undo" disabled>↶ 元に戻す</button><button type="button" id="redo" disabled>↷ やり直す</button><button class="primary" type="button" id="new-cue">＋ 演出を追加</button></div></div>
+          <p class="hint">ブロックをドラッグで移動、右端で長さを調整。上の目盛りを押すと、その拍の光を確認できます。</p>
+          <div class="timeline-meta"><span id="timeline-summary"></span><span>最小 1.6 秒・同じ客席に重ねない</span></div><p id="plan-check" class="hint" role="status"></p>
+          <div class="timeline-wrap" aria-label="拍と対象別の演出" tabindex="0">
+            <div id="track"></div>
+          </div>
+          <label>作り方の例（追加後に自由に編集）<select id="template">
+            <option value="intro">イントロ：紫からミントへ</option>
+            <option value="chorus">サビ：3グループをつなぐウェーブ</option>
+            <option value="outro">アウトロ：光をゆっくり消す</option>
+          </select></label>
+          <button type="button" id="insert-template">例を曲の末尾に追加</button>
+        </section>
+        <section class="panel inspector" aria-labelledby="cue-title">
+          <div class="section-header"><h2 id="cue-title">演出の設定</h2><button type="button" id="remove-cue" disabled>演出を削除</button></div>
+          <p id="empty-cue" class="hint">演出を追加するか、タイムラインから選んでください。</p><p id="cue-explanation" class="hint" hidden></p><p id="cue-time" class="timing" hidden></p>
+          <fieldset id="cue-fields" hidden>
+            <legend class="sr">選択した演出</legend>
+            <label>効果<select id="effect"></select></label>
+            <label>対象<select id="target"><option value="all">全体</option><option>A</option><option>B</option><option>C</option></select></label>
+            <label>開始（拍）<input id="cue-beat" type="number" min="0" max="2047" step="0.25" required></label>
+            <label>長さ（拍）<input id="cue-length" type="number" min="1" max="128" step="0.25" required></label>
+            <label><span id="color-label">色</span><input id="color" type="color"></label>
+            <label id="secondary-field" hidden><span>終わりの色</span><input id="secondary" type="color"></label>
+            <label>明るさ <output id="level-text"></output><input id="level" type="range" min="0" max="1" step="0.01"></label>
+          </fieldset>
+        </section>
+      <section class="panel preview" aria-labelledby="preview-title">
+        <div class="section-header"><h2 id="preview-title">客席プレビュー</h2><span class="chip">配信なし</span></div>
+        <p class="hint">観客には届きません。色や時間を試そう。</p>
+        <div class="stage" aria-label="グループ A、B、C の光の見え方">
+          <span>STAGE / ステージ</span>
+          <div class="audience-direction" aria-hidden="true">客席エリア</div>
+          <div class="seats"><div id="preview-A">A</div><div id="preview-B">B</div><div id="preview-C">C</div></div>
+        </div>
+        <div class="replay-controls"><p id="replay-summary" class="timing" hidden></p>
+        <button type="button" id="replay-cue" disabled>選んだ演出を最初から試す</button></div>
+        <label class="preview-position"><span>再生位置</span><output id="position">0 拍 · 0:00.0</output><input type="range" id="seek" min="0" max="0" step="0.05" value="0"></label>
+        <div class="actions">
+          <button class="primary" type="button" id="play">曲を再生</button>
+          <button type="button" id="stop">停止</button>
+        </div>
+      </section>
+    </div>
+    <section class="panel live-section" aria-labelledby="live-title">
+      <div class="section-header"><h2 id="live-title" tabindex="-1">本番コントロール</h2><span class="chip">客席へ配信</span></div>
+      <p class="hint">編集とプレビューが終わったら、ここで接続してください。本番コントロールは接続した観客に届きます。</p>
+      <form id="live-join" class="actions">
+        <label>Studioキー（主催者専用）<input id="studio-key" type="password" autocomplete="off" required></label>
+        <button id="live-connect">主催者として接続</button>
+        <button id="live-disconnect" type="button" disabled>切断</button>
+      </form>
+      <p id="live-status" role="status">主催者専用のStudioキーで接続してください（LAN版はMacの起動表示、クラウド版は運営から案内）。</p>
+      <div id="live-panel" hidden>
+        <div class="actions"><strong id="live-state"></strong><span class="hint" id="live-latency"></span></div>
+        <p id="live-playing" class="hint" hidden></p>
+        <p id="live-ready" class="hint" hidden></p>
+        <div class="actions">
+          <button id="live-previous" type="button">前の曲を選ぶ</button>
+          <p id="live-program" aria-live="polite" class="hint"></p>
+          <button id="live-next" type="button">次の曲を選ぶ</button>
+        </div>
+        <div class="actions">
+          <button id="live-play" class="primary" type="button">選択中の曲を客席に再生</button>
+          <button id="live-stop" type="button">通常停止</button>
+          <button id="live-blackout" class="danger" type="button">緊急消灯</button>
+          <button id="live-arm" type="button" hidden>緊急消灯を解除</button>
+        </div>
+        <div class="actions manual-controls">
+          <label>手動の色<input id="manual-color" type="color" value="#9d83eb"></label>
+          <label>明るさ<input id="manual-level" type="range" min="0" max="100" value="55"></label>
+          <button id="live-manual" type="button">手動の色に切り替え</button>
+        </div>
+      </div>
+      <div id="invite-section" hidden>
+        <hr><h3>観客の参加リンク・QR</h3>
+        <div class="actions"><label>参加URLのネットワーク<select id="invite-base"></select></label>
+        <label>客席エリア<select id="invite-group"><option>A</option><option>B</option><option>C</option></select></label></div>
+        <p id="invite-note" class="hint"></p>
+        <p><a id="invite-link"></a></p>
+        <img id="invite-img" alt="選択した客席エリアへの参加QRコード" width="192" height="192">
+      </div>
+    </section>
+  </main>
+</body>
+</html>
