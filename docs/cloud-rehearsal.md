@@ -109,3 +109,5 @@ LIGHTSYNC_TEST_CONTAINER_IMAGE=lightsync-ci:local node --test Tests/cloud.test.m
 ```
 
 試験用のキー/コードとoriginを実行ごとに渡し、コンテナは使い捨て、ホスト側で公開するのは127.0.0.1のランダムポートのみ。試験終了時に対象コンテナを削除する。コンテナを実行できない開発環境で、従来のNode TLS試験を含む25件は合格したが、実イメージのビルド/起動はまだ未検証（CI結果待ち）。この試験の成功も、実公衆回線や本番運用の保証ではない。
+
+2026-12-26 検証結果：対象 be7af8c。Mac Node 24.21.0 25/25 PASS、[GitHub Browser/Container CI](https://github.com/IraShizawa/LightSync/actions/runs/51951251345) の browser/job160623444687 と container/job160623445282 は全ステップ成功。実Dockerイメージをビルドし、設定なし起動拒否・非root・loopback公開、証明書検証TLS/WSSを経由したcloud 4/4テスト（認証、再接続、別公演分離、過剰メッセージ、緊急消灯）を実行した。 [Intel iOS CI](https://github.com/IraShizawa/LightSync/actions/runs/51951251212) job160623444381 も全ステップ成功（Xcode 26.6 17F113、Swift公演、RGB4914、再接続、Studio/Audience両generic Simulator build）。前回のrunner割当不足を解消。ローカルとCI内の試験であり、外部クラウド公開、携帯回線、物理端末同期、運用監視は未検証。イメージ配布・課金なし。
