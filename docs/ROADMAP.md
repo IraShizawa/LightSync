@@ -114,3 +114,6 @@ Web/Swiftで観客の再試行だけに600〜1000msから最大4800〜8000msの�
 同じ無料の標準Ubuntu runnerでDockerイメージを実際にビルドし、従来のTLS/WSS試験をnon-rootコンテナに対して実行するジョブを追加。ローカルでは既存25件、JS構文とYAMLを検証したが、Dockerがないため追加ジョブの結果は未確認。配布・公開・課金なし。実機/会場/実回線・運用監視は引き続き必要。
 
 2026-12-26 検証結果：対象 be7af8c。Mac Node 24.21.0 25/25 PASS、[GitHub Browser/Container CI](https://github.com/IraShizawa/LightSync/actions/runs/51951251345) の browser/job160623444687 と container/job160623445282 は全ステップ成功。実Dockerイメージをビルドし、設定なし起動拒否・非root・loopback公開、証明書検証TLS/WSSを経由したcloud 4/4テスト（認証、再接続、別公演分離、過剰メッセージ、緊急消灯）を実行した。 [Intel iOS CI](https://github.com/IraShizawa/LightSync/actions/runs/51951251212) job160623444381 も全ステップ成功（Xcode 26.6 17F113、Swift公演、RGB4914、再接続、Studio/Audience両generic Simulator build）。前回のrunner割当不足を解消。ローカルとCI内の試験であり、外部クラウド公開、携帯回線、物理端末同期、運用監視は未検証。イメージ配布・課金なし。
+
+### 公演ごとの運用監視と停止手順（2026-12-26）
+クラウドモードで、公演プロセスごとに10秒間隔の接続数、認証/容量/過剰送信拒否、異常切断、Studio失効、緊急消灯、CPU/RSS/ヒープの集計を限定された標準出力へ記録する。秘密・URL・IP・端末IDのない固定スキーマで、公開メトリクスAPIは設けない。証明書検証付きローカルWSS試験で、公演別の集計、異常通信時の正常客席継続、失効後の暗転と明示的再開の必要性、従来healthと公開metricsの404を確認。運用者向けの停止・確認・再開手順は[クラウド運用手順](cloud-rehearsal.md#公演中の監視と停止再開開発版)。外部環境のログ保管/通知・ホスト容量・実回線・物理表示・公開設定は未検証。

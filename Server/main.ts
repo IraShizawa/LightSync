@@ -5,6 +5,7 @@ import { runtimeConfig, matchesSecret } from "./runtime-config.ts";
 import { WebSocketServer, WebSocket } from "ws";
 import QRCode from "qrcode";
 import { Show } from "./session.ts";
+import { CloudMetrics } from "./cloud-metrics.ts";
 
 const config = runtimeConfig(process.argv.slice(2), process.env);
 const code = config.eventCode;
@@ -21,6 +22,7 @@ const monotonicStart = performance.now();
 const time = () => Math.round(wallStart + performance.now() - monotonicStart);
 type Peer = { role: "studio" | "audience"; id: string; group: string; lastClock?: number };
 const peers = new Map<WebSocket, Peer>();
+const metrics = config.cloud ? new CloudMetrics() : null;
 let studio: WebSocket | null = null;
 let studioSeen = 0;
 const files = new Map([["/", ["index.html", "text/html"]], ["/app.js", ["app.js", "text/javascript"]], ["/style.css", ["style.css", "text/css"]]]);
@@ -38,7 +40,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": "text/plain", "Cache-Control": "no-store" }).end("ok");
     return;
   }
-  if (config.cloud && req.headers.host !== publicHost) { res.writeHead(421).end(); return; }
+  if (config.cloud && req.headers.host !== publicHost) { metrics?.count("httpHostRejected"); res.writeHead(421).end(); return; }
   if (config.cloud) {
     res.setHeader("Strict-Transport-Security", "max-age=86400");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -53,7 +55,7 @@ const server = createServer(async (req, res) => {
     const base = url.searchParams.get("base") ?? "";
     const group = url.searchParams.get("group") ?? "A";
     if (!origins.includes(base) || !["A", "B", "C"].includes(group) ||
-        (config.cloud && !matchesSecret(url.searchParams.get("code"), code))) { res.writeHead(400).end(); return; }
+        (config.cloud && !matchesSecret(url.searchParams.get("code"), code))) { metrics?.count("qrRejected"); res.writeHead(400).end(); return; }
     const invite = base + "/?code=" + code + "&group=" + group;
     try {
       if (!cache.has(invite)) cache.set(invite, await QRCode.toString(invite, { type: "svg", margin: 4, errorCorrectionLevel: "M" }));
@@ -73,9 +75,10 @@ server.on("upgrade", (request, socket, head) => {
   // Native iOS has no Origin header; it still has to authenticate with the event or Studio key.
   const allowedOrigin = config.publicOrigin ?? "http://" + request.headers.host;
   if (request.url !== "/live" || (config.cloud && request.headers.host !== publicHost) ||
-      (request.headers.origin !== undefined && request.headers.origin !== allowedOrigin)) { socket.destroy(); return; }
+      (request.headers.origin !== undefined && request.headers.origin !== allowedOrigin)) { metrics?.count("upgradeRejected"); socket.destroy(); return; }
   if (config.cloud && (sockets.clients.size - peers.size >= config.maxPending ||
       sockets.clients.size >= config.maxAudience + config.maxPending + 1)) {
+    metrics?.count("upgradeCapacityRejected");
     socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"); return;
   }
   sockets.handleUpgrade(request, socket, head, ws => sockets.emit("connection", ws));
@@ -87,6 +90,7 @@ function send(ws: WebSocket, message: object) {
 function broadcast() {
   const now = time();
   if (studio && now - studioSeen > 1200) {
+    metrics?.count("studioTimeouts");
     const expired = studio;
     studio = null;
     peers.delete(expired);
@@ -110,12 +114,13 @@ sockets.on("connection", ws => {
   // traffic is well below this; authenticated Studio's emergency commands are not rate blocked.
   const burst = 32, refillPerMs = 20 / 1000;
   let tokens = burst, lastRefill = performance.now();
-  const authTimer = setTimeout(() => { if (!peers.has(ws)) ws.close(4003, "join timeout"); }, 4000);
+  const authTimer = setTimeout(() => { if (!peers.has(ws) && ws.readyState === WebSocket.OPEN) { metrics?.count("authTimeouts"); ws.close(4003, "join timeout"); } }, 4000);
   ws.on("error", () => ws.terminate());
-  ws.on("close", () => {
+  ws.on("close", closeCode => {
     clearTimeout(authTimer);
     const hadPeer = peers.delete(ws);
-    if (studio === ws) { studio = null; show.stop(time()); }
+    if (hadPeer && closeCode === 1006) metrics?.count("abnormalPeerClosures");
+    if (studio === ws) { metrics?.count("studioDisconnects"); studio = null; show.stop(time()); }
     if (hadPeer) broadcast();
   });
   ws.on("message", raw => {
@@ -124,28 +129,31 @@ sockets.on("connection", ws => {
       const now = performance.now();
       tokens = Math.min(burst, tokens + (now - lastRefill) * refillPerMs);
       lastRefill = now;
-      if (tokens < 1) { ws.close(1008, "message rate"); return; }
+      if (tokens < 1) { metrics?.count("rateRejected"); ws.close(1008, "message rate"); return; }
       tokens -= 1;
     }
-    if (raw.length > 2048 && ws !== studio) { ws.close(1009); return; }
+    if (raw.length > 2048 && ws !== studio) { metrics?.count("invalidMessages"); ws.close(1009); return; }
     let msg;
-    try { msg = JSON.parse(raw.toString()); } catch { ws.close(1007); return; }
-    if (!msg || typeof msg !== "object") { ws.close(1007); return; }
+    try { msg = JSON.parse(raw.toString()); } catch { metrics?.count("invalidMessages"); ws.close(1007); return; }
+    if (!msg || typeof msg !== "object") { metrics?.count("invalidMessages"); ws.close(1007); return; }
     const peer = peers.get(ws);
     const now = time();
     if (!peer) {
       if (msg.type !== "join" || !["studio", "audience"].includes(msg.role) ||
           (msg.role === "studio" ? !matchesSecret(msg.key, key) : !matchesSecret(msg.code, code)) ||
           typeof msg.id !== "string" || !/^[a-zA-Z0-9-]{8,80}$/.test(msg.id)) {
+        metrics?.count("authRejected");
         ws.close(4003, "invalid credentials"); return;
       }
       if (msg.role === "audience" && config.cloud &&
           [...peers.values()].filter(p => p.role === "audience").length >= config.maxAudience) {
+        metrics?.count("audienceCapacityRejected");
         ws.close(1013, "audience capacity"); return;
       }
-      if (msg.role === "studio" && studio) { ws.close(4009, "studio in use"); return; }
+      if (msg.role === "studio" && studio) { metrics?.count("studioBusyRejected"); ws.close(4009, "studio in use"); return; }
       if (msg.role === "studio") { studio = ws; studioSeen = now; }
       peers.set(ws, { role: msg.role, id: msg.id, group: ["A", "B", "C"].includes(msg.group) ? msg.group : "A" });
+      metrics?.count(msg.role === "studio" ? "studioJoins" : "audienceJoins");
       clearTimeout(authTimer); broadcast(); return;
     }
     if (ws === studio && msg.type === "ping") { studioSeen = now; return; }
@@ -160,7 +168,7 @@ sockets.on("connection", ws => {
     let accepted = true;
     switch (msg.type) {
       case "stop": show.stop(now); break;
-      case "blackout": show.emergency(now); break;
+      case "blackout": metrics?.count("blackouts"); show.emergency(now); break;
       case "arm": show.arm(now); break;
       case "manual": accepted = show.manual(msg.color, msg.level, now); break;
       case "play": accepted = show.play(msg.program, now); break;
@@ -181,6 +189,14 @@ server.listen(config.port, config.host, () => {
     console.log("LightSync cloud listener ready on port " + port);
     console.log("Studio: " + config.publicOrigin + "/studio.html");
     console.log("Audience: share the authenticated Studio's QR or participation link. Configure Studio key privately.");
+    // Keep diagnostics in this process's restricted stdout, never a public HTTP endpoint.
+    setInterval(() => {
+      const audienceSockets = [...peers.values()].filter(p => p.role === "audience").length;
+      console.log(JSON.stringify(metrics!.snapshot({
+        audienceSockets, pendingSockets: Math.max(0, sockets.clients.size - peers.size),
+        studioOnline: studio !== null, mode: show.mode,
+      })));
+    }, config.metricsIntervalMs).unref();
     return;
   }
   const hosts = ["127.0.0.1"];

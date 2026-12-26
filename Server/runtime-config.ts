@@ -11,7 +11,7 @@ export function runtimeConfig(args: string[], env: Env) {
   if (!cloud) return {
     cloud, lan, port, host: lan ? "0.0.0.0" : "127.0.0.1", publicOrigin: null,
     studioKey: randomBytes(12).toString("base64url"), eventCode: String(randomInt(100000,1000000)),
-    maxAudience: Infinity, maxPending: Infinity,
+    maxAudience: Infinity, maxPending: Infinity, metricsIntervalMs: 0,
   };
   const rawOrigin = env.LIGHTSYNC_PUBLIC_ORIGIN;
   let origin: URL;
@@ -30,8 +30,11 @@ export function runtimeConfig(args: string[], env: Env) {
     throw new Error("LIGHTSYNC_MAX_AUDIENCE must be 1…500");
   const host = env.LIGHTSYNC_BIND_HOST ?? "127.0.0.1";
   if (!["127.0.0.1","0.0.0.0"].includes(host)) throw new Error("LIGHTSYNC_BIND_HOST must be 127.0.0.1 or 0.0.0.0");
+  const metricsIntervalMs = Number(env.LIGHTSYNC_METRICS_INTERVAL_MS ?? 10000);
+  if (!Number.isInteger(metricsIntervalMs) || metricsIntervalMs < 1000 || metricsIntervalMs > 60000)
+    throw new Error("LIGHTSYNC_METRICS_INTERVAL_MS must be 1000…60000");
   return {cloud, lan, port, host, publicOrigin: origin.origin, studioKey, eventCode,
-    maxAudience, maxPending: Math.min(128,maxAudience+8)};
+    maxAudience, maxPending: Math.min(128,maxAudience+8), metricsIntervalMs};
 }
 
 export function matchesSecret(candidate: unknown, secret: string) {

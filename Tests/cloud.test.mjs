@@ -26,6 +26,10 @@ test("cloud is explicit, requires a fixed HTTPS origin and high-entropy Studio s
   assert.throws(()=>runtimeConfig(["--cloud"],{...env,LIGHTSYNC_STUDIO_KEY:code}));
   assert.throws(()=>runtimeConfig(["--cloud"],{...env,LIGHTSYNC_EVENT_CODE:"abcdef"}));
   assert.throws(()=>runtimeConfig(["--cloud"],{...env,LIGHTSYNC_MAX_AUDIENCE:"501"}));
+  assert.equal(runtimeConfig(["--cloud"],env).metricsIntervalMs,10000);
+  for (const bad of ["0","999","60001","NaN","1000.5"]) {
+    assert.throws(()=>runtimeConfig(["--cloud"],{...env,LIGHTSYNC_METRICS_INTERVAL_MS:bad}));
+  }
 });
 
 async function cloudFixture(t, {key, code, capacity = 2}) {
@@ -60,7 +64,7 @@ async function cloudFixture(t, {key, code, capacity = 2}) {
   t.after(()=>{for(const s of opened)s.destroy();proxy.close()});
   const origin="https://127.0.0.1:"+proxy.address().port;
   const fixtureEnv={...process.env,LIGHTSYNC_PUBLIC_ORIGIN:origin,LIGHTSYNC_STUDIO_KEY:key,
-    LIGHTSYNC_EVENT_CODE:code,LIGHTSYNC_MAX_AUDIENCE:String(capacity)};
+    LIGHTSYNC_EVENT_CODE:code,LIGHTSYNC_MAX_AUDIENCE:String(capacity),LIGHTSYNC_METRICS_INTERVAL_MS:"1000"};
   // The same TLS/WSS integration tests can exercise a real packaged image.
   // Only synthetic timestamps, keys and codes are passed to an isolated container.
   const image=process.env.LIGHTSYNC_TEST_CONTAINER_IMAGE;
@@ -73,7 +77,7 @@ async function cloudFixture(t, {key, code, capacity = 2}) {
     docker("run","--detach","--rm","--name",name,"--publish","127.0.0.1::8787",
       "--cap-drop","ALL","--security-opt","no-new-privileges",
       ...["PORT","LIGHTSYNC_BIND_HOST","LIGHTSYNC_PUBLIC_ORIGIN","LIGHTSYNC_STUDIO_KEY",
-        "LIGHTSYNC_EVENT_CODE","LIGHTSYNC_MAX_AUDIENCE"].flatMap(k=>["--env",k]),image);
+        "LIGHTSYNC_EVENT_CODE","LIGHTSYNC_MAX_AUDIENCE","LIGHTSYNC_METRICS_INTERVAL_MS"].flatMap(k=>["--env",k]),image);
     const published=docker("port",name,"8787/tcp").trim().match(/^127\.0\.0\.1:(\d+)$/);
     assert.ok(published,"container must publish only on loopback");
     backendPort=Number(published[1]);
@@ -126,7 +130,24 @@ async function cloudFixture(t, {key, code, capacity = 2}) {
     })}
     return {ws,send,wait,first};
   }
-  return {origin,cert,wsUrl,get,connect,log:readLog};
+  async function metrics(predicate) {
+    const deadline=Date.now()+5000;
+    while(Date.now()<deadline){
+      const snapshots=readLog().split("\n").filter(line=>line.startsWith('{"type":"lightsync.cloud.metrics"'));
+      for(const line of snapshots){
+        const strings=JSON.stringify(JSON.parse(line),(_,value)=>typeof value==="number"?undefined:value);
+        assert.ok(!strings.includes(key) && !strings.includes(code) && !strings.includes(origin), "metrics must not contain credentials or origin");
+        assert.ok(!line.includes("127.0.0.1") && !line.includes("https://"), "metrics must not contain addresses");
+        const snapshot=JSON.parse(line);
+        assert.ok(snapshot.intervalMs >= 1 && snapshot.cpuPercent >= 0 && snapshot.rssBytes > 0 && snapshot.heapUsedBytes > 0);
+      }
+      const latest=snapshots.length ? JSON.parse(snapshots.at(-1)) : null;
+      if(latest && predicate(latest))return latest;
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    throw new Error("aggregate metrics timeout");
+  }
+  return {origin,cert,wsUrl,get,connect,log:readLog,metrics};
 }
 
 test("real HTTPS and WSS reverse proxy: private origin/credentials, guest cap, schedule, reconnect and fail-dark", {timeout:20000}, async t => {
@@ -230,6 +251,23 @@ test("separate cloud events reject cross-event credentials and isolate live stat
   assert.equal(unaffectedB.mode,"manual");
   assert.equal(unaffectedB.frames[0].color,"#334455");
   assert.ok(!a.log().includes(key)&&!b.log().includes(otherKey));
+  const [ma,mb]=await Promise.all([
+    a.metrics(m=>m.totals.studioDisconnects===1),
+    b.metrics(m=>m.totals.audienceJoins===2)
+  ]);
+  assert.equal(ma.totals.audienceJoins,1);
+  assert.equal(ma.totals.audienceCapacityRejected,1);
+  assert.equal(ma.totals.authRejected,2);
+  assert.equal(ma.totals.blackouts,1);
+  assert.equal(ma.studioOnline,false);
+  assert.equal(mb.totals.audienceCapacityRejected,0);
+  assert.equal(mb.totals.authRejected,2);
+  assert.equal(mb.totals.blackouts,0);
+  assert.equal(mb.studioOnline,true);
+  assert.equal(mb.audienceSockets,2);
+  for(const m of [ma,mb]) {
+    assert.ok(!/same-device|same-studio|cross-studio|cross-guest|second-device|extra-device/.test(JSON.stringify(m)));
+  }
 });
 
 
@@ -254,4 +292,22 @@ test("cloud rejects excessive non-Studio messages without closing healthy partic
   const dark=healthy.wait(s=>s.mode==="blackout");
   host.send({type:"blackout"});
   assert.deepEqual((await dark).frames,[]);
+  replacement.ws.terminate();
+  const snapshot=await c.metrics(m=>m.totals.abnormalPeerClosures===1 && m.totals.blackouts===1);
+  assert.equal(snapshot.totals.rateRejected,1);
+  assert.equal(snapshot.totals.audienceJoins,3);
+  assert.equal(snapshot.audienceSockets,1);
+  assert.equal(snapshot.mode,"blackout");
+  assert.equal(snapshot.studioOnline,true);
+  assert.ok(!/healthy-guest|noisy-guest|normal-studio|replacement-guest/.test(JSON.stringify(snapshot)));
+  assert.equal((await c.get("/metrics")).status,404);
+  assert.equal((await c.get("/healthz")).body,"ok");
+  clearInterval(heart);
+  const offline=await healthy.wait(s=>!s.online);
+  assert.deepEqual(offline.frames,[]);
+  const timedOut=await c.metrics(m=>m.totals.studioTimeouts===1);
+  assert.equal(timedOut.studioOnline,false);
+  const newHost=await c.connect("studio","returning-host","A");
+  assert.equal(newHost.first.mode,"blackout");
+  assert.deepEqual(newHost.first.frames,[]);
 });
