@@ -26,7 +26,7 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>同じWi-Fi上のMacに接続して、客席の光と投票を同期します。</string>
+	<string>同じWi-Fi上のMacに接続して、照明の色を受け取り、この端末の画面に表示します。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

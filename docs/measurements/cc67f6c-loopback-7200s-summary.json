@@ -1,0 +1,70 @@
+{
+  "scenario": "local-loopback-websocket-simulation",
+  "mode": "scheduled",
+  "revision": "cc67f6c42103e94db676ec65f9502640b415c4ee",
+  "dirty": false,
+  "startedAt": "2026-12-22T05:22:48.946Z",
+  "completedAt": "2026-12-22T07:22:53.186Z",
+  "runtime": {
+    "node": "v24.22.3",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "audienceCount": 120,
+  "studioCount": 1,
+  "requestedExerciseSeconds": 7200,
+  "durations": {
+    "fullAudienceReadyMs": 202.537,
+    "audienceRejoinMs": 10.908,
+    "cueExerciseMs": 7201383.178
+  },
+  "summary": {
+    "worstCommandToReceiptP95Ms": 8.373,
+    "worstArrivalSpreadMs": 6.266
+  },
+  "scope": "One shared monotonic clock, server child process plus one multiplexed Node client process; wire-message receipt only. Not display synchronization, venue Wi-Fi, or independent phone clocks. Heartbeat blackout sample starts when heartbeat sending is disabled, not at its last packet.",
+  "cueCount": 3869,
+  "allCueSamples120": true,
+  "totalCueClientReceipts": 464280,
+  "cueMetrics": {
+    "medianCueP95Ms": 2.291,
+    "p95OfCueP95Ms": 4.46,
+    "worstCueP95Ms": 8.373,
+    "worstCommandToReceiptMaxMs": 8.587,
+    "medianArrivalSpreadMs": 2.018,
+    "p95ArrivalSpreadMs": 4.279,
+    "worstArrivalSpreadMs": 6.266
+  },
+  "lastSamples": [
+    {
+      "label": "manual-blackout",
+      "clientCount": 120,
+      "commandToReceiptP50Ms": 1.223,
+      "commandToReceiptP95Ms": 2.059,
+      "commandToReceiptP99Ms": 2.09,
+      "commandToReceiptMaxMs": 2.096,
+      "arrivalSpreadMs": 1.721
+    },
+    {
+      "label": "relight-before-timeout",
+      "clientCount": 120,
+      "commandToReceiptP50Ms": 1.373,
+      "commandToReceiptP95Ms": 2.196,
+      "commandToReceiptP99Ms": 2.278,
+      "commandToReceiptMaxMs": 2.287,
+      "arrivalSpreadMs": 1.762
+    },
+    {
+      "label": "blackout-after-disabling-heartbeat",
+      "clientCount": 120,
+      "commandToReceiptP50Ms": 1128.52,
+      "commandToReceiptP95Ms": 1129.546,
+      "commandToReceiptP99Ms": 1129.66,
+      "commandToReceiptMaxMs": 1129.687,
+      "arrivalSpreadMs": 2.337
+    }
+  ],
+  "runUrl": "https://github.com/IraShizawa/LightSync/actions/runs/50980357641",
+  "jobId": 157386723483,
+  "verifiedAt": "2026-12-22T07:34:04Z"
+}

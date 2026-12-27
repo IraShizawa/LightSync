@@ -1,0 +1,40 @@
+# Example only: replace all @...@ placeholders for one event before use.
+# Never expose the Node HTTP port directly, or reuse a Studio key between shows.
+server {
+    listen @LISTEN@ ssl;
+    server_name @SERVER_NAME@;
+    ssl_certificate @CERT@;
+    ssl_certificate_key @CERT_KEY@;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    access_log @ACCESS_LOG@ lightsync_safe;
+    # Do not record ordinary request errors containing query strings.
+    # Restrict access to all logs and review the host's other logging layers.
+    error_log @ERROR_LOG@ crit;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $lightsync_connection;
+    proxy_set_header X-Forwarded-Host "";
+    proxy_set_header X-Forwarded-Proto "";
+    proxy_set_header X-Forwarded-For "";
+    proxy_set_header Forwarded "";
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 5s;
+    proxy_send_timeout 5s;
+    proxy_buffering off;
+
+    location = /live {
+        # 200 includes the Studio, not 200 guaranteed guests.
+        # Configure conservatively for the measured event size.
+        limit_conn lightsync_sockets @MAX_SOCKETS@;
+        limit_conn_status 429;
+        limit_req zone=lightsync_handshakes burst=160 nodelay;
+        limit_req_status 429;
+        proxy_pass http://@BACKEND@;
+    }
+
+    location / {
+        proxy_pass http://@BACKEND@;
+    }
+}

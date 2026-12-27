@@ -1,0 +1,102 @@
+name: LightSync browser rehearsal
+
+on:
+  push:
+    branches: [feature/live-foundation]
+    paths:
+      - 'Server/**'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'Tests/**'
+      - 'iOS/Studio/StudioPlan.swift'
+      - 'iOS/Audience/AudienceLight.swift'
+      - 'iOS/Shared/AudienceReconnect.swift'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/light-sync-browser.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    # Free standard public GitHub runner only.
+    if: github.event.repository.private == false && github.repository == 'IraShizawa/LightSync'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm test
+      - name: Check native plan decoding and wire parity with Web
+        run: |
+          swiftc --version
+          swiftc iOS/Studio/StudioPlan.swift Tests/native-plan-check.swift -o "$RUNNER_TEMP/lightsync-native-plan"
+          "$RUNNER_TEMP/lightsync-native-plan"
+      - name: Compare Web and native light rendering
+        run: |
+          swiftc iOS/Audience/AudienceLight.swift Tests/native-light-check.swift -o "$RUNNER_TEMP/lightsync-native-light"
+          node Tests/native-light-fixture.mjs > "$RUNNER_TEMP/lightsync-light-cases.json"
+          "$RUNNER_TEMP/lightsync-native-light" < "$RUNNER_TEMP/lightsync-light-cases.json"
+      - name: Check native retry policy
+        run: |
+          swiftc iOS/Shared/AudienceReconnect.swift Tests/native-reconnect-check.swift -o "$RUNNER_TEMP/lightsync-native-reconnect"
+          "$RUNNER_TEMP/lightsync-native-reconnect"
+      - name: Install isolated browser test dependency
+        run: |
+          python3 -m venv "$RUNNER_TEMP/lightsync-browser"
+          "$RUNNER_TEMP/lightsync-browser/bin/pip" install playwright==1.62.0
+          google-chrome --version
+          # CI screenshots must actually render Japanese, not fallback boxes.
+          if [ -z "$(fc-list :lang=ja)" ]; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y fonts-noto-cjk
+          fi
+          test -n "$(fc-list :lang=ja)"
+      - name: Rehearse using the runner's real Chrome browser
+        env:
+          LIGHTSYNC_EDITOR_SCREENSHOT: ${{ runner.temp }}/lightsync-editor.png
+        run: "$RUNNER_TEMP/lightsync-browser/bin/python Tests/browser-smoke.py"
+      - name: Record synthetic editor screenshot for review
+        # Test-only fictional show, before connecting Studio. No production data or credentials.
+        run: |
+          echo 'BEGIN_LIGHTSYNC_EDITOR_PNG'
+          base64 -w 76 "$RUNNER_TEMP/lightsync-editor.png"
+          echo 'END_LIGHTSYNC_EDITOR_PNG'
+
+  container:
+    # Standard, free runner on this public development branch. Never push an image.
+    if: github.event.repository.private == false && github.repository == 'IraShizawa/LightSync' && github.ref == 'refs/heads/feature/live-foundation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - name: Build local production-mode image
+        run: docker build --tag lightsync-ci:local .
+      - name: Require cloud configuration at startup
+        run: |
+          name=lightsync-ci-missing-config
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          if output=$(timeout 15s docker run --rm --name "$name" lightsync-ci:local 2>&1); then
+            echo "Expected cloud startup without configuration to fail"
+            exit 1
+          fi
+          grep -F "LIGHTSYNC_PUBLIC_ORIGIN must be a fixed HTTPS origin" <<< "$output"
+      - name: Rehearse TLS/WSS against packaged non-root containers
+        env:
+          LIGHTSYNC_TEST_CONTAINER_IMAGE: lightsync-ci:local
+        run: node --test Tests/cloud.test.mjs

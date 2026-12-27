@@ -1,0 +1,352 @@
+{
+  "scenario": "local-loopback-websocket-simulation",
+  "mode": "scheduled",
+  "revision": "d80697a4dc3c7b3578d835668f160f6bbcdad733",
+  "dirty": false,
+  "startedAt": "2026-12-22T10:23:53.820Z",
+  "completedAt": "2026-12-22T10:24:59.178Z",
+  "runtime": {
+    "node": "v24.24.0",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "audienceCount": 500,
+  "studioCount": 1,
+  "requestedExerciseSeconds": 60,
+  "durations": {
+    "fullAudienceReadyMs": 1048.984,
+    "audienceRejoinMs": 10.812,
+    "cueExerciseMs": 61462.907
+  },
+  "samples": [
+    {
+      "label": "cue-1-purple",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 5.96,
+      "commandToReceiptP95Ms": 8.322,
+      "commandToReceiptP99Ms": 8.497,
+      "commandToReceiptMaxMs": 8.547,
+      "arrivalSpreadMs": 7.096
+    },
+    {
+      "label": "cue-2-mint",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 5.019,
+      "commandToReceiptP95Ms": 8.402,
+      "commandToReceiptP99Ms": 8.546,
+      "commandToReceiptMaxMs": 8.585,
+      "arrivalSpreadMs": 7.675
+    },
+    {
+      "label": "cue-3-purple",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 3.171,
+      "commandToReceiptP95Ms": 5.743,
+      "commandToReceiptP99Ms": 5.9,
+      "commandToReceiptMaxMs": 5.941,
+      "arrivalSpreadMs": 5.143
+    },
+    {
+      "label": "cue-4-mint",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 4.145,
+      "commandToReceiptP95Ms": 6.583,
+      "commandToReceiptP99Ms": 6.94,
+      "commandToReceiptMaxMs": 7.034,
+      "arrivalSpreadMs": 5.932
+    },
+    {
+      "label": "cue-5-purple",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 3.226,
+      "commandToReceiptP95Ms": 5.534,
+      "commandToReceiptP99Ms": 5.743,
+      "commandToReceiptMaxMs": 5.782,
+      "arrivalSpreadMs": 5.072
+    },
+    {
+      "label": "cue-6-mint",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 3.079,
+      "commandToReceiptP95Ms": 5.107,
+      "commandToReceiptP99Ms": 5.254,
+      "commandToReceiptMaxMs": 5.292,
+      "arrivalSpreadMs": 4.341
+    },
+    {
+      "label": "cue-7-purple",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 2.921,
+      "commandToReceiptP95Ms": 5.314,
+      "commandToReceiptP99Ms": 5.447,
+      "commandToReceiptMaxMs": 5.48,
+      "arrivalSpreadMs": 4.852
+    },
+    {
+      "label": "cue-8-mint",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 3.178,
+      "commandToReceiptP95Ms": 5.341,
+      "commandToReceiptP99Ms": 5.548,
+      "commandToReceiptMaxMs": 5.586,
+      "arrivalSpreadMs": 4.804
+    },
+    {
+      "label": "cue-9-purple",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 2.748,
+      "commandToReceiptP95Ms": 4.583,
+      "commandToReceiptP99Ms": 4.745,
+      "commandToReceiptMaxMs": 4.778,
+      "arrivalSpreadMs": 3.84
+    },
+    {
+      "label": "cue-10-mint",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 2.534,
+      "commandToReceiptP95Ms": 4.329,
+      "commandToReceiptP99Ms": 4.538,
+      "commandToReceiptMaxMs": 4.6,
+      "arrivalSpreadMs": 3.957
+    },
+    {
+      "label": "cue-11-purple",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 2.748,
+      "commandToReceiptP95Ms": 4.979,
+      "commandToReceiptP99Ms": 5.11,
+      "commandToReceiptMaxMs": 5.142,
+      "arrivalSpreadMs": 4.463
+    },
+    {
+      "label": "cue-12-mint",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 2.505,
+      "commandToReceiptP95Ms": 4.158,
+      "commandToReceiptP99Ms": 4.291,
+      "commandToReceiptMaxMs": 4.325,
+      "arrivalSpreadMs": 3.771
+    },
+    {
+      "label": "cue-13-purple",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 2.98,
+      "commandToReceiptP95Ms": 5.544,
+      "commandToReceiptP99Ms": 5.706,
+      "commandToReceiptMaxMs": 5.745,
+      "arrivalSpreadMs": 4.878
+    },
+    {
+      "label": "cue-14-mint",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 3.043,
+      "commandToReceiptP95Ms": 4.572,
+      "commandToReceiptP99Ms": 4.703,
+      "commandToReceiptMaxMs": 4.732,
+      "arrivalSpreadMs": 4.177
+    },
+    {
+      "label": "cue-15-purple",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 2.812,
+      "commandToReceiptP95Ms": 4.962,
+      "commandToReceiptP99Ms": 5.171,
+      "commandToReceiptMaxMs": 5.487,
+      "arrivalSpreadMs": 4.667
+    },
+    {
+      "label": "cue-16-mint",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 5.045,
+      "commandToReceiptP95Ms": 8.769,
+      "commandToReceiptP99Ms": 9.021,
+      "commandToReceiptMaxMs": 9.075,
+      "arrivalSpreadMs": 8.033
+    },
+    {
+      "label": "cue-17-purple",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 9.022,
+      "commandToReceiptP95Ms": 11.852,
+      "commandToReceiptP99Ms": 12.011,
+      "commandToReceiptMaxMs": 12.046,
+      "arrivalSpreadMs": 11.098
+    },
+    {
+      "label": "cue-18-mint",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 3.87,
+      "commandToReceiptP95Ms": 6.967,
+      "commandToReceiptP99Ms": 7.195,
+      "commandToReceiptMaxMs": 7.276,
+      "arrivalSpreadMs": 6.537
+    },
+    {
+      "label": "cue-19-purple",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 3.742,
+      "commandToReceiptP95Ms": 6.61,
+      "commandToReceiptP99Ms": 6.83,
+      "commandToReceiptMaxMs": 6.926,
+      "arrivalSpreadMs": 6.116
+    },
+    {
+      "label": "cue-20-mint",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 3.047,
+      "commandToReceiptP95Ms": 5.177,
+      "commandToReceiptP99Ms": 5.489,
+      "commandToReceiptMaxMs": 5.522,
+      "arrivalSpreadMs": 4.654
+    },
+    {
+      "label": "cue-21-purple",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 3.716,
+      "commandToReceiptP95Ms": 6.877,
+      "commandToReceiptP99Ms": 7.126,
+      "commandToReceiptMaxMs": 7.177,
+      "arrivalSpreadMs": 6.503
+    },
+    {
+      "label": "cue-22-mint",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 2.8,
+      "commandToReceiptP95Ms": 5.749,
+      "commandToReceiptP99Ms": 6.006,
+      "commandToReceiptMaxMs": 6.052,
+      "arrivalSpreadMs": 5.363
+    },
+    {
+      "label": "cue-23-purple",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 2.956,
+      "commandToReceiptP95Ms": 4.637,
+      "commandToReceiptP99Ms": 4.771,
+      "commandToReceiptMaxMs": 4.802,
+      "arrivalSpreadMs": 4.139
+    },
+    {
+      "label": "cue-24-mint",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 2.542,
+      "commandToReceiptP95Ms": 4.506,
+      "commandToReceiptP99Ms": 4.634,
+      "commandToReceiptMaxMs": 4.666,
+      "arrivalSpreadMs": 4.067
+    },
+    {
+      "label": "cue-25-purple",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 3.305,
+      "commandToReceiptP95Ms": 4.869,
+      "commandToReceiptP99Ms": 5.002,
+      "commandToReceiptMaxMs": 5.034,
+      "arrivalSpreadMs": 4.139
+    },
+    {
+      "label": "cue-26-mint",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 3.815,
+      "commandToReceiptP95Ms": 6.69,
+      "commandToReceiptP99Ms": 6.924,
+      "commandToReceiptMaxMs": 6.988,
+      "arrivalSpreadMs": 6.269
+    },
+    {
+      "label": "cue-27-purple",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 2.664,
+      "commandToReceiptP95Ms": 4.584,
+      "commandToReceiptP99Ms": 4.719,
+      "commandToReceiptMaxMs": 4.752,
+      "arrivalSpreadMs": 4.112
+    },
+    {
+      "label": "cue-28-mint",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 3.091,
+      "commandToReceiptP95Ms": 5.215,
+      "commandToReceiptP99Ms": 5.407,
+      "commandToReceiptMaxMs": 5.44,
+      "arrivalSpreadMs": 4.643
+    },
+    {
+      "label": "cue-29-purple",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 2.876,
+      "commandToReceiptP95Ms": 5.062,
+      "commandToReceiptP99Ms": 5.221,
+      "commandToReceiptMaxMs": 5.302,
+      "arrivalSpreadMs": 4.494
+    },
+    {
+      "label": "cue-30-mint",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 2.593,
+      "commandToReceiptP95Ms": 4.549,
+      "commandToReceiptP99Ms": 4.764,
+      "commandToReceiptMaxMs": 4.793,
+      "arrivalSpreadMs": 4.077
+    },
+    {
+      "label": "cue-31-purple",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 2.951,
+      "commandToReceiptP95Ms": 4.915,
+      "commandToReceiptP99Ms": 5.039,
+      "commandToReceiptMaxMs": 5.067,
+      "arrivalSpreadMs": 4.117
+    },
+    {
+      "label": "cue-32-mint",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 3.545,
+      "commandToReceiptP95Ms": 5.426,
+      "commandToReceiptP99Ms": 5.581,
+      "commandToReceiptMaxMs": 5.608,
+      "arrivalSpreadMs": 4.791
+    },
+    {
+      "label": "cue-33-purple",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 4.106,
+      "commandToReceiptP95Ms": 6.433,
+      "commandToReceiptP99Ms": 6.556,
+      "commandToReceiptMaxMs": 6.584,
+      "arrivalSpreadMs": 5.69
+    },
+    {
+      "label": "manual-blackout",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 3.783,
+      "commandToReceiptP95Ms": 6.632,
+      "commandToReceiptP99Ms": 6.815,
+      "commandToReceiptMaxMs": 6.853,
+      "arrivalSpreadMs": 5.8
+    },
+    {
+      "label": "relight-before-timeout",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 3.824,
+      "commandToReceiptP95Ms": 6.564,
+      "commandToReceiptP99Ms": 6.803,
+      "commandToReceiptMaxMs": 6.871,
+      "arrivalSpreadMs": 5.773
+    },
+    {
+      "label": "blackout-after-disabling-heartbeat",
+      "clientCount": 500,
+      "commandToReceiptP50Ms": 1358.635,
+      "commandToReceiptP95Ms": 1360.675,
+      "commandToReceiptP99Ms": 1360.811,
+      "commandToReceiptMaxMs": 1360.842,
+      "arrivalSpreadMs": 5.102
+    }
+  ],
+  "summary": {
+    "worstCommandToReceiptP95Ms": 11.852,
+    "worstArrivalSpreadMs": 11.098
+  },
+  "scope": "One shared monotonic clock, server child process plus one multiplexed Node client process; wire-message receipt only. Not display synchronization, venue Wi-Fi, or independent phone clocks. Heartbeat blackout sample starts when heartbeat sending is disabled, not at its last packet."
+}

@@ -1,0 +1,256 @@
+{
+  "scenario": "local-verified-WSS-with-emulated-application-delay",
+  "revision": "e0ef79aa7ae773f26270eadfcdef438ff86d1873",
+  "dirty": false,
+  "start": "2026-12-24T06:22:59.836Z",
+  "end": "2026-12-24T06:23:17.050Z",
+  "runtime": {
+    "node": "v24.21.0",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "count": 120,
+  "studioCount": 1,
+  "profiles": [
+    [
+      10,
+      10
+    ],
+    [
+      30,
+      30
+    ],
+    [
+      70,
+      70
+    ],
+    [
+      30,
+      110
+    ]
+  ],
+  "jitterMs": 6,
+  "readyMs": 781.963,
+  "cues": [
+    {
+      "color": "#7a56dc",
+      "clients": 120,
+      "commandToReceiptMs": {
+        "p50": 49.73,
+        "p95": 126.912,
+        "max": 129.365
+      },
+      "modeledOnsetSpreadMs": 47.408,
+      "modeledAbsoluteEpochErrorMs": {
+        "p50": 8.439,
+        "p95": 44.942,
+        "max": 44.992
+      },
+      "profiles": [
+        {
+          "up": 10,
+          "down": 10,
+          "epochErrorMs": {
+            "p50": 3.596,
+            "p95": 8.521,
+            "max": 8.532
+          }
+        },
+        {
+          "up": 30,
+          "down": 30,
+          "epochErrorMs": {
+            "p50": 8.442,
+            "p95": 8.533,
+            "max": 8.536
+          }
+        },
+        {
+          "up": 70,
+          "down": 70,
+          "epochErrorMs": {
+            "p50": 3.598,
+            "p95": 8.509,
+            "max": 8.527
+          }
+        },
+        {
+          "up": 30,
+          "down": 110,
+          "epochErrorMs": {
+            "p50": 40.183,
+            "p95": 44.989,
+            "max": 44.992
+          }
+        }
+      ]
+    },
+    {
+      "color": "#43bca7",
+      "clients": 120,
+      "commandToReceiptMs": {
+        "p50": 51.565,
+        "p95": 128.77,
+        "max": 131.255
+      },
+      "modeledOnsetSpreadMs": 43.168,
+      "modeledAbsoluteEpochErrorMs": {
+        "p50": 2.097,
+        "p95": 40.434,
+        "max": 45.085
+      },
+      "profiles": [
+        {
+          "up": 10,
+          "down": 10,
+          "epochErrorMs": {
+            "p50": 2.006,
+            "p95": 7.886,
+            "max": 7.9
+          }
+        },
+        {
+          "up": 30,
+          "down": 30,
+          "epochErrorMs": {
+            "p50": 1.989,
+            "p95": 7.889,
+            "max": 7.904
+          }
+        },
+        {
+          "up": 70,
+          "down": 70,
+          "epochErrorMs": {
+            "p50": 2.076,
+            "p95": 7.896,
+            "max": 7.902
+          }
+        },
+        {
+          "up": 30,
+          "down": 110,
+          "epochErrorMs": {
+            "p50": 40.405,
+            "p95": 45.06,
+            "max": 45.085
+          }
+        }
+      ]
+    },
+    {
+      "color": "#325abc",
+      "clients": 120,
+      "commandToReceiptMs": {
+        "p50": 49.57,
+        "p95": 128.968,
+        "max": 132.396
+      },
+      "modeledOnsetSpreadMs": 49.981,
+      "modeledAbsoluteEpochErrorMs": {
+        "p50": 4.075,
+        "p95": 48.227,
+        "max": 48.254
+      },
+      "profiles": [
+        {
+          "up": 10,
+          "down": 10,
+          "epochErrorMs": {
+            "p50": 1.702,
+            "p95": 4.135,
+            "max": 4.142
+          }
+        },
+        {
+          "up": 30,
+          "down": 30,
+          "epochErrorMs": {
+            "p50": 1.703,
+            "p95": 4.123,
+            "max": 4.145
+          }
+        },
+        {
+          "up": 70,
+          "down": 70,
+          "epochErrorMs": {
+            "p50": 4.08,
+            "p95": 9.915,
+            "max": 9.945
+          }
+        },
+        {
+          "up": 30,
+          "down": 110,
+          "epochErrorMs": {
+            "p50": 42.586,
+            "p95": 48.251,
+            "max": 48.254
+          }
+        }
+      ]
+    },
+    {
+      "color": "#cc8866",
+      "clients": 120,
+      "commandToReceiptMs": {
+        "p50": 48.466,
+        "p95": 130.507,
+        "max": 131.821
+      },
+      "modeledOnsetSpreadMs": 43.217,
+      "modeledAbsoluteEpochErrorMs": {
+        "p50": 1.429,
+        "p95": 44.499,
+        "max": 44.562
+      },
+      "profiles": [
+        {
+          "up": 10,
+          "down": 10,
+          "epochErrorMs": {
+            "p50": 1.414,
+            "p95": 6.185,
+            "max": 6.192
+          }
+        },
+        {
+          "up": 30,
+          "down": 30,
+          "epochErrorMs": {
+            "p50": 1.412,
+            "p95": 6.179,
+            "max": 6.193
+          }
+        },
+        {
+          "up": 70,
+          "down": 70,
+          "epochErrorMs": {
+            "p50": 1.402,
+            "p95": 6.177,
+            "max": 6.19
+          }
+        },
+        {
+          "up": 30,
+          "down": 110,
+          "epochErrorMs": {
+            "p50": 44.417,
+            "p95": 44.554,
+            "max": 44.562
+          }
+        }
+      ]
+    }
+  ],
+  "rejoinMs": 484.787,
+  "modeledOutageLeaseMs": 1086.897,
+  "emergencyReceiptMs": {
+    "p50": 51.584,
+    "p95": 126.724,
+    "max": 127.906
+  },
+  "scope": "One Mac/Node process for virtual clients, separate real local server and verified TLS TCP reverse proxy; delay injected at application message boundaries, not Internet or radio. Clock estimates use actual ShowClock, 5ms timer modeled cue eligibility; not physical screen onset. Outage lease is model only."
+}
