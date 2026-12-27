@@ -129,3 +129,5 @@ LIGHTSYNC_TEST_CONTAINER_IMAGE=lightsync-ci:local node --test Tests/cloud.test.m
 3. 原因とリソースを確認し、必要に応じて秘密を再発行してから対象だけを起動。新規接続と暗転状態を数台で確認。再接続・再起動で演出を勝手に再開させず、担当者の明示操作でのみ本番を再開する。
 
 ローカルの証明書検証付きTLS/WSS試験は、異なる二公演のJSON集計が分離されること、認証拒否・台数拒否・過剰送信・異常切断・緊急消灯・Studio失効が観測できること、秘密・URL・IP・端末IDが含まれないこと、公開 `/metrics` が404で従来のhealthが利用できることを確認する。実際の外部ログ監視、通知、ホスト資源制限、現地端末の暗転は未検証。
+
+2026-12-27：対象 `4f2dac7`、Mac Node 24.21.0 の25/25テストと [GitHub Browser/Container CI](https://github.com/IraShizawa/LightSync/actions/runs/52029635315) の両Job全step成功。実Docker non-rootでcloud 4/4、実Chrome、Swift公演・RGB4914・再接続計算を確認。公演別監視はローカルとコンテナで検証済み。今回iOSソース変更なし（前回両iOS CI合格）。初期の限定公演のソフトウェア開発・自動検証は一区切り。実機・会場リハーサル、公開先と費用、実ホスティングのログ保管/通知・資源制限、実携帯回線は未実施。実機未確認のまま本番利用可能とはしない。
